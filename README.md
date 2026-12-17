@@ -1,2 +1,42 @@
 # yacheiki
 A modern, open-source, self-hosted alternative to any sheets. Powered by WASM and .NET, designed for real-time collaboration and native OIDC. No paywalls. No vendor lock-in.
+
+## Run locally
+
+Use the .NET 11 SDK, Node.js 26 with npm, Git, and PostgreSQL. Set `YACHEIKI_PG_HOST`, `YACHEIKI_PG_DATABASE`, and `YACHEIKI_PG_USERNAME` in the server environment. Supply `YACHEIKI_PG_PASSWORD` if the database requires it. `YACHEIKI_PG_PORT` defaults to 5432. The server applies EF migrations at startup.
+
+From the repository root, build the combined application and run it on loopback.
+
+```sh
+dotnet publish src/Yacheiki.Server -c Release -o artifacts/app
+cd artifacts/app
+dotnet Yacheiki.Server.dll --urls http://localhost:5080
+```
+
+Open [Yacheiki](http://localhost:5080) and create the first administrator before allowing other people to connect. Use HTTPS outside localhost. The administration page supports local accounts, a trusted proxy network and OpenID Connect. Register the callback shown on that page with the identity provider.
+
+For development, start `dotnet run --project src/Yacheiki.Server`. In another terminal, run `npm ci` and `npm run dev` in `src/yacheiki.client`. Vite proxies HTTP and SignalR to the server.
+
+## Collaboration
+
+The browser runs the [OpenCalc](https://github.com/CasualOffice/opencalc/tree/sdk-v0.0.1) editor and WASM engine. The build fetches the pinned editor source from GitHub, checks its commit, and copies the editor, fonts, license and npm engine into the site. The server requires no separate calculation process.
+
+Each workbook has an ordered PostgreSQL journal. A client submits a batch with the revision it edited. The server checks access and commits the next revision and the batch in one transaction. Retries of the same batch return the original acknowledgement. SignalR announces committed revisions to participants. Clients read missing batches in order and use OpenCalc to rebase pending edits after a conflict. Concurrent structural edits trigger a replay after pending changes are acknowledged. Replay resets the local undo history.
+
+The owner can share a workbook by username for viewing or editing. Import and export of XLSX files run in the browser. The owner's browser periodically writes a snapshot after 50 revisions. The journal is retained. Snapshot size is limited to 16 MiB and batch requests to 4 MiB. Keep the tab open until changes have been saved. Unsynced edits only live in that tab.
+
+Run a single application instance for live updates. Notifications use the in-process SignalR hub. The server validates the batch envelope, while spreadsheet operations and formula evaluation are handled by the pinned client engine.
+
+## Checks
+
+Set `YACHEIKI_TEST_POSTGRES` to a PostgreSQL connection string for an isolated test server whose role can create and drop test databases. Each fixture creates its own temporary database.
+
+```sh
+dotnet build src/Yacheiki.slnx
+dotnet test src/Yacheiki.Tests
+cd src/yacheiki.client
+npm ci
+npm run lint
+npm run test
+npm run build
+```
