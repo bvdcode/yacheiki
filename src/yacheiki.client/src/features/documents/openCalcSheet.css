@@ -1,3 +1,10 @@
+.oc-chrome-ribbon .app-header {
+  height: var(--yacheiki-header-height);
+  padding-inline: var(--yacheiki-header-padding);
+  background: var(--mui-palette-background-paper);
+  border-bottom: 1px solid var(--mui-palette-divider);
+}
+
 .oc-chrome-ribbon .app-header :is(.brand-logo, .doc-identity),
 .bottom-status,
 #tb-status {
@@ -6,6 +13,10 @@
 
 .oc-chrome-ribbon .app-header .header-right {
   margin-inline-start: auto;
+}
+
+.oc-chrome-ribbon .rb-search {
+  min-width: 12rem;
 }
 
 .rb-group:has(.rb-launch) .rb-cap {
@@ -17,10 +28,6 @@
 }
 
 @media (max-width: 600px) {
-  .oc-chrome-ribbon .app-header {
-    padding-inline: 6px;
-  }
-
   .oc-chrome-ribbon .app-header .header-right {
     gap: 0;
   }

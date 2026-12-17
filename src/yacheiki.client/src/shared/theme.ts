@@ -92,9 +92,13 @@ const options: ThemeOptions = {
           scrollbarWidth: "thin",
         },
         "#root": {
-          "--yacheiki-account-toolbar-height": "60px",
+          "--yacheiki-header-height": theme.spacing(6),
+          "--yacheiki-header-padding": theme.spacing(0.75),
+          "--yacheiki-header-icon-size": theme.spacing(4),
           [theme.breakpoints.up("sm")]: {
-            "--yacheiki-account-toolbar-height": "68px",
+            "--yacheiki-header-height": theme.spacing(7),
+            "--yacheiki-header-padding": theme.spacing(1.5),
+            "--yacheiki-header-icon-size": theme.spacing(4.5),
           },
           minHeight: "100%",
           display: "flex",

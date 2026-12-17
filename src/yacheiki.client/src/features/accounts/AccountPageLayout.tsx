@@ -32,7 +32,6 @@ export default function AccountPageLayout({
         user={user}
         onLogout={onLogout}
         confirmLogout={() => guard?.confirm() ?? true}
-        expanded={expanded}
         sheet={sheet}
       />
       <Container

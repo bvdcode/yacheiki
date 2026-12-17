@@ -4,10 +4,10 @@ import logo from "./assets/yacheiki.svg";
 
 export default function Brand({
   heading,
-  compact,
+  iconOnly,
 }: {
   heading?: string;
-  compact?: boolean;
+  iconOnly?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -18,12 +18,12 @@ export default function Brand({
         src={logo}
         alt=""
         sx={{
-          width: compact ? 28 : 38,
-          height: compact ? 28 : 38,
+          width: "var(--yacheiki-header-icon-size)",
+          height: "var(--yacheiki-header-icon-size)",
           flexShrink: 0,
         }}
       />
-      {!compact && (
+      {!iconOnly && (
         <Typography
           component={heading ? "h1" : "span"}
           sx={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.055em" }}

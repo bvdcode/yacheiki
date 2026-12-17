@@ -6,15 +6,12 @@ import {
   Avatar,
   Box,
   CircularProgress,
-  Container,
   Divider,
   IconButton,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
-  Stack,
-  Toolbar,
   Typography,
   useTheme,
 } from "@mui/material";
@@ -24,7 +21,6 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
-import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import {
   changeAccount,
   sessionKey,
@@ -39,7 +35,6 @@ type Props = {
   user: SessionUser;
   onLogout: () => void;
   confirmLogout: () => boolean;
-  expanded?: boolean;
   sheet: HTMLElement | null;
 };
 
@@ -48,7 +43,6 @@ export default function AccountHeader({
   user,
   onLogout,
   confirmLogout,
-  expanded,
   sheet,
 }: Props) {
   const { t } = useTranslation();
@@ -99,42 +93,36 @@ export default function AccountHeader({
           textDecoration: "none",
           WebkitTapHighlightColor: "transparent",
           borderRadius: 1,
+          p: 0.5,
           flexShrink: 0,
         }}
       >
-        <Brand compact={!!sheet} />
+        <Brand iconOnly={!!sheet} />
       </Box>
 
-      <Stack
+      <IconButton
         slot="account"
-        direction="row"
-        spacing={{ xs: 0.25, sm: 0.75 }}
-        sx={{
-          alignItems: "center",
-          flexShrink: 0,
-          py: sheet ? 0 : { xs: 0.75, sm: 0 },
-        }}
+        id="account-menu-button"
+        aria-label={t("auth.accountMenu")}
+        title={t("auth.accountMenu")}
+        aria-haspopup="menu"
+        aria-controls={open ? "account-menu" : undefined}
+        aria-expanded={open}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        sx={{ p: 0.5, flexShrink: 0 }}
       >
-        <IconButton
-          id="account-menu-button"
-          aria-label={t("auth.accountMenu")}
-          title={t("auth.accountMenu")}
-          aria-haspopup="menu"
-          aria-controls={open ? "account-menu" : undefined}
-          aria-expanded={open}
-          onClick={(event) => setAnchor(event.currentTarget)}
-          sx={{ p: 0.25, flexShrink: 0 }}
+        <Avatar
+          sx={{
+            width: "var(--yacheiki-header-icon-size)",
+            height: "var(--yacheiki-header-icon-size)",
+          }}
+          src={user.pictureUrl ?? undefined}
+          slotProps={{ img: { alt: "", referrerPolicy: "no-referrer" } }}
+          aria-hidden="true"
         >
-          <Avatar
-            sx={sheet ? { width: 32, height: 32, fontSize: 16 } : undefined}
-            src={user.pictureUrl ?? undefined}
-            slotProps={{ img: { alt: "", referrerPolicy: "no-referrer" } }}
-            aria-hidden="true"
-          >
-            {Array.from(user.username)[0]?.toLocaleUpperCase()}
-          </Avatar>
-        </IconButton>
-      </Stack>
+          {Array.from(user.username)[0]?.toLocaleUpperCase()}
+        </Avatar>
+      </IconButton>
       <Menu
         anchorEl={anchor}
         open={open}
@@ -231,29 +219,17 @@ export default function AccountHeader({
       color="inherit"
       elevation={0}
       sx={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        height: "var(--yacheiki-header-height)",
+        px: "var(--yacheiki-header-padding)",
         bgcolor: "background.paper",
         borderBottom: 1,
         borderColor: "divider",
       }}
     >
-      <Container
-        maxWidth={expanded ? "xl" : pageMaxWidth}
-        sx={{ px: pagePadding }}
-      >
-        <Toolbar
-          disableGutters
-          sx={{
-            justifyContent: "space-between",
-            gap: { xs: 0.5, sm: 1 },
-            minHeight: {
-              xs: "var(--yacheiki-account-toolbar-height)",
-              sm: "var(--yacheiki-account-toolbar-height)",
-            },
-          }}
-        >
-          {controls}
-        </Toolbar>
-      </Container>
+      {controls}
     </AppBar>
   );
 }
