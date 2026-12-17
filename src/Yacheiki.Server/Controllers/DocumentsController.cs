@@ -34,6 +34,31 @@ namespace Yacheiki.Server.Controllers
         public async Task<IActionResult> RenameAsync(Guid id, DocumentInput input, CancellationToken ct)
             => await mediator.Send(new RenameDocument(UserId, id, input.Title), ct) ? NoContent() : NotFound();
 
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> ReadAsync(Guid id, [Range(0, long.MaxValue)] long? after, CancellationToken ct)
+        {
+            DocumentState? state = await mediator.Send(new ReadDocument(UserId, id, after), ct);
+            return state is null ? NotFound() : Ok(state);
+        }
+
+        [HttpPost("{id:guid}/batches")]
+        [RequestSizeLimit(4 * 1024 * 1024)]
+        public async Task<IActionResult> SubmitAsync(Guid id, BatchInput input, CancellationToken ct)
+        {
+            long? revision = await mediator.Send(new SubmitBatch(UserId, id, input), ct);
+            return revision switch
+            {
+                null => NotFound(),
+                SubmitBatchHandler.Conflict => Conflict(),
+                _ => Ok(new { Revision = revision }),
+            };
+        }
+
+        [HttpPut("{id:guid}/snapshot")]
+        [RequestSizeLimit(WorkbookSnapshotAttribute.RequestLimit)]
+        public async Task<IActionResult> SaveSnapshotAsync(Guid id, SnapshotInput input, CancellationToken ct)
+            => await mediator.Send(new StoreSnapshot(UserId, id, input), ct) ? NoContent() : Conflict();
+
         [HttpGet("{id:guid}/members")]
         public async Task<IActionResult> MembersAsync(Guid id, CancellationToken ct)
         {
