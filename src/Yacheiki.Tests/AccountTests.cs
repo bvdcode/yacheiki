@@ -39,6 +39,30 @@ namespace Yacheiki.Tests
             login.EnsureSuccessStatusCode();
         }
 
+        [Test]
+        public async Task ScrollSpeedIsSavedOnlyForSupportedSteps()
+        {
+            await using YacheikiFactory factory = new();
+            using HttpClient browser = factory.CreateBrowser();
+            using HttpResponseMessage setup = await SendAsync(browser, await SessionAsync(browser), HttpMethod.Post,
+                "/api/auth/setup", new { username = "owner", password = Password });
+            setup.EnsureSuccessStatusCode();
+            JsonElement session = await SessionAsync(browser);
+            const string path = "/api/auth/preferences/scrollSpeed";
+            foreach (string value in new[] { "10", "85", "150" })
+            {
+                using HttpResponseMessage save = await SendAsync(browser, session, HttpMethod.Put, path, new { value });
+                Assert.That(save.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            }
+            foreach (string value in new[] { "5", "83", "155", "NaN" })
+            {
+                using HttpResponseMessage save = await SendAsync(browser, session, HttpMethod.Put, path, new { value });
+                Assert.That(save.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            }
+            JsonElement preferences = (await SessionAsync(browser)).GetProperty("user").GetProperty("preferences");
+            Assert.That(preferences.GetProperty("scrollSpeed").GetString(), Is.EqualTo("150"));
+        }
+
         private static Task<JsonElement> SessionAsync(HttpClient browser)
         {
             return browser.GetFromJsonAsync<JsonElement>("/api/auth/session");

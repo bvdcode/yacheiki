@@ -6,6 +6,7 @@
 }
 
 .oc-chrome-ribbon .app-header :is(.brand-logo, .doc-identity),
+.rb-section:has([data-oc-proxy="tools.settings"]),
 .bottom-status,
 #tb-status {
   display: none;

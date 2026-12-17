@@ -13,6 +13,7 @@ interface Sheet extends HTMLElement {
     }
   >;
   chrome(options: { header?: boolean; toolbar?: boolean }): void;
+  commands(rules: { hidden: string[] }): Promise<this>;
   setColorScheme(scheme: "light" | "dark" | "auto"): void;
 }
 
@@ -57,6 +58,9 @@ async function initialize(sheet: Sheet) {
   actions.append(slot("account"));
   root.querySelector("#zoom-widget")?.before(slot("status"));
   editor.setCapabilities({ chrome: "web", canSaveAs: false });
+  await sheet.commands({
+    hidden: ["toolbar.settings", "view.settings", "tools.settings"],
+  });
   editor.setMessages("ru", russian);
   const url = openCalcUrl(`ribbon.js?v=${openCalc.commit}`);
   const ribbon: Ribbon = await import(/* @vite-ignore */ url);

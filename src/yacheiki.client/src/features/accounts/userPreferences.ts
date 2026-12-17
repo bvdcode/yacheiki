@@ -3,6 +3,7 @@ import type { LanguagePreference } from "../../shared/i18n/languagePreference";
 
 export type UserPreferences = {
   language: LanguagePreference;
+  scrollSpeed: string;
   timeZone: string;
 };
 

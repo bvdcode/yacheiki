@@ -20,6 +20,7 @@ export type Editor = {
   markSaved(): void;
   setReadOnly(on: boolean): void;
   setLocale(locale: string): void;
+  setScrollSpeed(scale: number): void;
   setMessages(locale: string, messages: Record<string, string>): void;
   adoptCollabDocument(event: {
     reason: "joined" | "remote";

@@ -49,6 +49,7 @@ beforeEach(async () => {
     markSaved: vi.fn(),
     setReadOnly: vi.fn(),
     setLocale: vi.fn(),
+    setScrollSpeed: vi.fn(),
     setMessages: vi.fn(),
     adoptCollabDocument: vi.fn(),
   };

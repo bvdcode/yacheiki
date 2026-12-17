@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import {
+  appendFileSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -48,6 +49,10 @@ for (const file of readdirSync(web)) {
     copyFileSync(join(web, file), join(target, file));
   }
 }
+appendFileSync(
+  join(target, "editor.core.js"),
+  "\nexport function setScrollSpeed(scale) { scrollDamp = scale; }\n",
+);
 cpSync(join(web, "fonts"), join(target, "fonts"), { recursive: true });
 copyFileSync(join(source, "LICENSE"), join(target, "LICENSE.txt"));
 for (const file of ["casual_calc_wasm.js", "casual_calc_wasm_bg.wasm"]) {

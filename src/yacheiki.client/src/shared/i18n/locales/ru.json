@@ -92,7 +92,8 @@
     "language": "Язык",
     "preferencesSaveError": "Не удалось сохранить настройки.",
     "autoLanguage": "Авто",
-    "timeZone": "Часовой пояс"
+    "timeZone": "Часовой пояс",
+    "scrollSpeed": "Скорость прокрутки"
   },
   "security": {
     "password": "Пароль",

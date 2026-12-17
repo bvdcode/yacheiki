@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
+import { useUserPreferences } from "../accounts/userPreferences";
 import PageProgress from "../../shared/PageProgress";
 import usePageTitle from "../../shared/usePageTitle";
 import DownloadRounded from "@mui/icons-material/DownloadRounded";
@@ -32,6 +33,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const [sheet, setElement] =
     useState<HTMLElementTagNameMap["opencalc-sheet"]>();
   const { mode } = useColorScheme();
+  const { preferences } = useUserPreferences();
   const compact = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const { t, i18n } = useTranslation();
   const [editor, setEditor] = useState<Editor>();
@@ -74,6 +76,10 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   useLayoutEffect(() => {
     sheet?.setColorScheme(mode === "light" || mode === "dark" ? mode : "auto");
   }, [mode, sheet]);
+
+  useLayoutEffect(() => {
+    editor?.setScrollSpeed(Number(preferences.scrollSpeed) / 100);
+  }, [editor, preferences.scrollSpeed]);
 
   useLayoutEffect(() => {
     if (document) {

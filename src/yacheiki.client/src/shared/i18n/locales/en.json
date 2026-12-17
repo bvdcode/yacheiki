@@ -92,7 +92,8 @@
     "language": "Language",
     "preferencesSaveError": "Could not save your preferences.",
     "autoLanguage": "Auto",
-    "timeZone": "Time zone"
+    "timeZone": "Time zone",
+    "scrollSpeed": "Scroll speed"
   },
   "security": {
     "password": "Password",

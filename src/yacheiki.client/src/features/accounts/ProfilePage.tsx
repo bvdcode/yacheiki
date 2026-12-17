@@ -1,5 +1,12 @@
-import { Avatar, Divider, Paper, Stack, Typography } from "@mui/material";
-import { useId } from "react";
+import {
+  Avatar,
+  Divider,
+  Paper,
+  Slider,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { settingsPageSurface } from "../../shared/pageLayout";
 import usePageTitle from "../../shared/usePageTitle";
@@ -8,6 +15,7 @@ import SecuritySettings from "./SecuritySettings";
 import TimeZoneSettings from "./TimeZoneSettings";
 import ThemeSettings from "./ThemeSettings";
 import type { SessionStatus, SessionUser } from "./accountsApi";
+import { useUserPreferences } from "./userPreferences";
 
 type Props = {
   session: SessionStatus;
@@ -19,6 +27,8 @@ export default function ProfilePage({ session, user }: Props) {
   usePageTitle(t("auth.profileSettings"));
   const appearanceId = useId();
   const securityId = useId();
+  const { preferences, changePreference } = useUserPreferences();
+  const [speed, setSpeed] = useState<number>();
   return (
     <Paper variant="outlined" sx={settingsPageSurface}>
       <Stack spacing={3}>
@@ -63,6 +73,46 @@ export default function ProfilePage({ session, user }: Props) {
           <ThemeSettings />
           <LanguageSettings />
           <TimeZoneSettings />
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            sx={{
+              alignItems: { sm: "center" },
+              justifyContent: "space-between",
+              gap: 1,
+            }}
+          >
+            <Typography>{t("profile.scrollSpeed")}</Typography>
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "center",
+                width: { xs: "100%", sm: 256 },
+                gap: 2,
+                pl: 1,
+              }}
+            >
+              <Slider
+                aria-label={t("profile.scrollSpeed")}
+                size="small"
+                min={10}
+                max={150}
+                step={5}
+                value={speed ?? Number(preferences.scrollSpeed)}
+                getAriaValueText={(value) => `${value}%`}
+                onChange={(_, value) => setSpeed(value)}
+                onChangeCommitted={(_, value) => {
+                  setSpeed(undefined);
+                  void changePreference({
+                    key: "scrollSpeed",
+                    value: String(value),
+                  });
+                }}
+              />
+              <Typography sx={{ minWidth: "5ch", textAlign: "end" }}>
+                {speed ?? preferences.scrollSpeed}%
+              </Typography>
+            </Stack>
+          </Stack>
         </Stack>
         <Divider />
 
