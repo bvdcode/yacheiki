@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using Yacheiki.Server.Extensions;
+using Yacheiki.Server.Hubs;
 
 namespace Yacheiki.Server
 {
@@ -14,6 +15,7 @@ namespace Yacheiki.Server
             builder.Services.AddControllersWithViews();
             builder.Services.AddHealthChecks();
             builder.Services.AddMediator();
+            builder.Services.AddSignalR();
             builder.Services.AddClientAddressForwarding();
 
             WebApplication app = builder.Build();
@@ -23,6 +25,7 @@ namespace Yacheiki.Server
             app.UseRateLimiter();
             app.UseAuthorization();
             app.MapControllers();
+            app.MapHub<DocumentHub>("/api/documents/live", options => options.CloseOnAuthenticationExpiration = true);
             app.MapHealthChecks("/health");
             return app.RunAsync();
         }
