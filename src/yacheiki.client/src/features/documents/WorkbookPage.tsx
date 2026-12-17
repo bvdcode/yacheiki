@@ -6,7 +6,9 @@ import { usePendingEdits } from "./usePendingEdits";
 import {
   Alert,
   Box,
+  CircularProgress,
   IconButton,
+  Stack,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -104,15 +106,33 @@ export default function WorkbookPage({ session, user }: AccountPage) {
         document &&
         createPortal(
           <>
-            <Typography
+            <Stack
               slot="title"
-              variant="body2"
-              noWrap
-              sx={{ fontWeight: 600, minWidth: 0, px: 0.5 }}
+              direction="row"
+              spacing={0.5}
+              sx={{ alignItems: "center", minWidth: 0, px: 0.5 }}
             >
-              {document.title}
-            </Typography>
-            {(state === "saving" || (cellModeHidden && !document.canEdit)) && (
+              <Typography
+                variant="body2"
+                noWrap
+                title={document.title}
+                sx={{ fontWeight: 600 }}
+              >
+                {document.title}
+              </Typography>
+              {document.canEdit && (
+                <Box sx={{ display: "flex", width: 16, flexShrink: 0 }}>
+                  {state === "saving" && (
+                    <CircularProgress
+                      size={16}
+                      disableShrink
+                      aria-label={t("docs.saving")}
+                    />
+                  )}
+                </Box>
+              )}
+            </Stack>
+            {cellModeHidden && !document.canEdit && (
               <Typography
                 slot="status"
                 variant="caption"
@@ -121,7 +141,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
                 role="status"
                 sx={{ flexShrink: 0 }}
               >
-                {document.canEdit ? t("docs.saving") : t("docs.read")}
+                {t("docs.read")}
               </Typography>
             )}
             <Tooltip title={t("docs.download")}>
