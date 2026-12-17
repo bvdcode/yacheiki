@@ -130,6 +130,7 @@
     "revoke": "Remove access",
     "download": "Download XLSX",
     "editor": "Spreadsheet editor",
+    "moreTabs": "More ribbon tabs",
     "saving": "Saving…",
     "error": "Synchronization stopped. Download a copy before reloading.",
     "offline": "Connection lost. Keep this tab open while reconnecting.",

@@ -1,6 +1,6 @@
 import openCalc from "../../../opencalc.json";
 import { type Editor, openCalcUrl } from "./openCalc";
-import { localizeHeader, localizeRibbon } from "./openCalcRibbon";
+import { dockRibbon, localizeHeader, localizeRibbon } from "./openCalcRibbon";
 import russian from "./openCalc.ru.json";
 import chrome from "./openCalcSheet.css?inline";
 
@@ -98,12 +98,15 @@ export async function mountSheet(
   if (language === "ru") {
     localizeHeader(root);
   }
+  const undock = dockRibbon(root, slot("more-tabs"));
+  editor.relayout();
   const observer = new ResizeObserver(() => editor.relayout());
   observer.observe(host);
   signal.addEventListener(
     "abort",
     () => {
       observer.disconnect();
+      undock();
       ribbon.stop(root);
       editor.endEdit(false);
       const engine = editor.wasmApi();

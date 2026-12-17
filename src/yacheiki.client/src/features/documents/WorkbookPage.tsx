@@ -2,12 +2,15 @@ import { useColorScheme } from "@mui/material/styles";
 import { mountSheet } from "./openCalcSheet";
 import SharingDialog from "./SharingDialog";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
+import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import { usePendingEdits } from "./usePendingEdits";
 import {
   Alert,
   Box,
   CircularProgress,
   IconButton,
+  Menu,
+  MenuItem,
   Stack,
   Tooltip,
   Typography,
@@ -42,6 +45,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const [state, setState] = useState<SyncState>("loading");
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
   usePendingEdits(editor, state);
   usePageTitle(document?.title);
   useEffect(() => {
@@ -132,6 +136,36 @@ export default function WorkbookPage({ session, user }: AccountPage) {
                 </Box>
               )}
             </Stack>
+            <IconButton
+              slot="more-tabs"
+              size="small"
+              aria-label={t("docs.moreTabs")}
+              aria-haspopup="menu"
+              aria-expanded={!!moreTabs}
+              onClick={(event) => setMoreTabs(event.currentTarget)}
+            >
+              <MoreHorizRounded fontSize="small" />
+            </IconButton>
+            {moreTabs && sheet.shadowRoot && (
+              <Menu open anchorEl={moreTabs} onClose={() => setMoreTabs(null)}>
+                {Array.from(
+                  sheet.shadowRoot.querySelectorAll<HTMLButtonElement>(
+                    ".rb-tab[aria-hidden=true]",
+                  ),
+                  (tab) => (
+                    <MenuItem
+                      key={tab.id}
+                      onClick={() => {
+                        setMoreTabs(null);
+                        tab.click();
+                      }}
+                    >
+                      {tab.textContent}
+                    </MenuItem>
+                  ),
+                )}
+              </Menu>
+            )}
             {cellModeHidden && !document.canEdit && (
               <Typography
                 slot="status"

@@ -56,3 +56,78 @@ export function localizeHeader(root: ShadowRoot) {
     search.setAttribute("aria-label", search.placeholder);
   }
 }
+
+export function ribbonOverflow(
+  widths: number[],
+  selected: number,
+  available: number,
+  menuWidth: number,
+) {
+  if (widths.reduce((sum, width) => sum + width, 0) <= available) {
+    return widths.map(() => false);
+  }
+  let remaining = available - menuWidth - widths[selected];
+  return widths.map((width, index) => {
+    if (index === selected) {
+      return false;
+    }
+    remaining -= width;
+    return remaining < 0;
+  });
+}
+
+export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
+  const header = root.querySelector(".app-header");
+  const search = header?.querySelector(".rb-search");
+  const ribbon = root.querySelector(".oc-ribbon");
+  const strip = ribbon?.querySelector(".rb-tabs");
+  const file = strip?.querySelector(".rb-file");
+  const list = strip?.querySelector(".rb-tablist");
+  if (!header || !search || !ribbon || !strip || !file || !list) {
+    throw new Error("OpenCalc ribbon unavailable");
+  }
+
+  // Keep the tabs inside the ribbon for keyboard navigation and collapsed mode.
+  ribbon.prepend(header);
+  search.before(strip);
+  strip.append(more);
+  const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>(".rb-tab"));
+  const fit = () => {
+    if (!strip.clientWidth) {
+      return;
+    }
+    const selected = tabs.findIndex((tab) => tab.classList.contains("is-on"));
+    if (selected < 0) {
+      return;
+    }
+    const overflow = ribbonOverflow(
+      tabs.map((tab) => tab.getBoundingClientRect().width),
+      selected,
+      strip.getBoundingClientRect().width - file.getBoundingClientRect().width,
+      more.getBoundingClientRect().width,
+    );
+    const focusTab = list.contains(root.activeElement);
+    tabs.forEach((tab, index) => {
+      tab.setAttribute("aria-hidden", String(overflow[index]));
+    });
+    if (focusTab) {
+      tabs[selected].focus();
+    }
+  };
+  const resize = new ResizeObserver(fit);
+  for (const item of [strip, file, more, ...tabs]) {
+    resize.observe(item);
+  }
+  const selection = new MutationObserver(fit);
+  selection.observe(list, {
+    subtree: true,
+    attributeFilter: ["aria-selected"],
+  });
+  fit();
+  return () => {
+    resize.disconnect();
+    selection.disconnect();
+    ribbon.before(header);
+    strip.remove();
+  };
+}
