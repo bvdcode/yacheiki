@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "src/**"
+      - "GitVersion.yml"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "src/**"
+      - "GitVersion.yml"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  server:
+    uses: bvdcode/github-workflows/.github/workflows/dotnet-checks.yml@v1
+    with:
+      project: src/Yacheiki.slnx
+      dotnet-version: 11.0.x
+      run-tests: false
+      postgres-project: src/Yacheiki.Tests/Yacheiki.Tests.csproj
+      postgres-connection-variable: YACHEIKI_TEST_POSTGRES
+
+  client:
+    uses: bvdcode/github-workflows/.github/workflows/node-checks.yml@v1
+    with:
+      node-version: '26'
+      working-directory: src/yacheiki.client
+
+  container:
+    name: Container smoke test
+    needs: [server, client]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4.4.1
+      - name: Build container
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: src
+          file: src/Yacheiki.Server/Dockerfile
+          load: true
+          tags: yacheiki:smoke
+          build-args: BUILD_VERSION=0.0.0-smoke
+          cache-from: type=gha,scope=docker-${{ github.ref_name }}
+      - name: Verify the application from the container
+        shell: bash
+        run: |
+          docker network create yacheiki-smoke
+          trap 'if (( $? != 0 )); then docker logs yacheiki-smoke; fi; docker rm -f yacheiki-smoke yacheiki-db; docker network rm yacheiki-smoke' EXIT
+          docker run --detach --name yacheiki-db --network yacheiki-smoke \
+            --env POSTGRES_HOST_AUTH_METHOD=trust --env POSTGRES_DB=yacheiki postgres:18
+          for attempt in {1..20}; do
+            if docker exec yacheiki-db pg_isready -h 127.0.0.1 -U postgres -d yacheiki; then break; fi
+            sleep 1
+          done
+          docker exec yacheiki-db pg_isready -h 127.0.0.1 -U postgres -d yacheiki
+          docker run --detach --name yacheiki-smoke --network yacheiki-smoke --publish 127.0.0.1::8080 \
+            --env YACHEIKI_PG_HOST=yacheiki-db --env YACHEIKI_PG_DATABASE=yacheiki \
+            --env YACHEIKI_PG_USERNAME=postgres yacheiki:smoke
+          base_url="http://$(docker port yacheiki-smoke 8080/tcp)"
+          test "$(curl -fsS --retry 20 --retry-all-errors --retry-delay 1 --max-time 2 "$base_url/health")" = Healthy
+          page="$(curl -fsS "$base_url/")"
+          grep -Fq '<title>Yacheiki</title>' <<< "$page"
+          for path in profile admin documents/00000000-0000-0000-0000-000000000001; do
+            test "$(curl -fsS "$base_url/$path")" = "$page"
+          done
+          asset="$(sed -n 's/.*src="\([^"]*\.js\)".*/\1/p' <<< "$page")"
+          test -n "$asset"
+          curl -fsS "$base_url$asset" | grep -F '0.0.0-smoke' > /dev/null
+          for path in embed.js editor.html ribbon.js icons.fluent.svg pkg/casual_calc_wasm_bg.wasm; do
+            curl -fsS -o /dev/null "$base_url/opencalc/$path"
+          done
+          curl -fsS "$base_url/api/auth/session" | jq -e '.setupRequired and (.user == null)'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base_url/api/documents")" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base_url/api/missing")" = 404
+          container_logs="$(docker logs yacheiki-smoke 2>&1)"
+          if grep -Eq 'Request (starting|finished)|Executed DbCommand' <<< "$container_logs"; then
+            echo 'Routine HTTP or SQL messages were written to the log.'
+            exit 1
+          fi
+
+  version:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [container]
+    uses: bvdcode/github-workflows/.github/workflows/gitversion.yml@v1
+
+  publish:
+    needs: version
+    permissions:
+      contents: read
+      packages: write
+    uses: bvdcode/github-workflows/.github/workflows/docker-publish.yml@v1
+    with:
+      version: ${{ needs.version.outputs.version }}
+      dockerhub-image: bvdcode/yacheiki
+      ghcr-image: ghcr.io/bvdcode/yacheiki
+      publish: true
+      context: src
+      file: src/Yacheiki.Server/Dockerfile
+      platforms: linux/amd64,linux/arm64
+      build-args: BUILD_VERSION=${{ needs.version.outputs.version }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release:
+    needs: [version, publish]
+    permissions:
+      contents: write
+    uses: bvdcode/github-workflows/.github/workflows/release.yml@v1
+    with:
+      version: ${{ needs.version.outputs.version }}
