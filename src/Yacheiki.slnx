@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Yacheiki.Server/Yacheiki.Server.csproj" />
+  <Project Path="Yacheiki.Tests/Yacheiki.Tests.csproj" />
 </Solution>
