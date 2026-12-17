@@ -20,6 +20,8 @@ namespace Yacheiki.Server
 
             WebApplication app = builder.Build();
             app.UseClientAddressForwarding();
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
             app.UseRouting();
             app.UseAuthentication();
             app.UseRateLimiter();
@@ -27,6 +29,9 @@ namespace Yacheiki.Server
             app.MapControllers();
             app.MapHub<DocumentHub>("/api/documents/live", options => options.CloseOnAuthenticationExpiration = true);
             app.MapHealthChecks("/health");
+            app.MapFallbackToFile("/documents/{id:guid}", "index.html");
+            app.MapFallbackToFile("/profile", "index.html");
+            app.MapFallbackToFile("/admin", "index.html");
             return app.RunAsync();
         }
     }

@@ -13,6 +13,9 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" PrivateAssets="all" Condition="'$(Configuration)' == 'Migrations'" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <ProjectReference Include="../yacheiki.client/yacheiki.client.esproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Migrations'">
     <Compile Remove="Database/Design/**/*.cs" />
