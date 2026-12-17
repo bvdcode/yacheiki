@@ -5,13 +5,11 @@ on:
     branches: [main, develop]
     paths:
       - "src/**"
-      - "GitVersion.yml"
       - ".github/workflows/**"
   pull_request:
     branches: [main, develop]
     paths:
       - "src/**"
-      - "GitVersion.yml"
       - ".github/workflows/**"
   workflow_dispatch:
 
@@ -96,7 +94,30 @@ jobs:
   version:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [container]
-    uses: bvdcode/github-workflows/.github/workflows/gitversion.yml@v1
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine release version
+        id: release
+        shell: bash
+        env:
+          INITIAL_VERSION: 0.1.0
+        run: |
+          tag="$(git for-each-ref --merged HEAD --sort=-version:refname --count=1 --format='%(refname:short)' 'refs/tags/v[0-9]*')"
+          version="$INITIAL_VERSION"
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            version="${tag#v}"
+            if [[ "$(git rev-parse "$tag^{commit}")" != "$GITHUB_SHA" ]]; then
+              version="${version%.*}.$((10#${version##*.} + 1))"
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: version
