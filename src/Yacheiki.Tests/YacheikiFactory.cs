@@ -19,6 +19,7 @@ namespace Yacheiki.Tests
     internal class YacheikiFactory(TestOpenIdProvider? backchannel = null) : WebApplicationFactory<Program>
     {
         private readonly NpgsqlConnectionStringBuilder _connection = TestConnection();
+        public PauseDocumentSave DocumentSave { get; } = new();
 
         public HttpClient CreateBrowser(WebApplicationFactory<Program>? instance = null)
         {
@@ -47,6 +48,8 @@ namespace Yacheiki.Tests
                     ["YACHEIKI_PG_PASSWORD"] = _connection.Password,
                 });
             });
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<YacheikiDbContext>(
+                options => options.AddInterceptors(DocumentSave)));
             if (backchannel is not null)
             {
                 builder.ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(
