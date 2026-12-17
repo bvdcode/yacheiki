@@ -7,7 +7,6 @@ import {
   Alert,
   Box,
   IconButton,
-  Stack,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -34,7 +33,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     useState<HTMLElementTagNameMap["opencalc-sheet"]>();
   const { mode } = useColorScheme();
   const { preferences } = useUserPreferences();
-  const compact = useMediaQuery((theme) => theme.breakpoints.down("sm"));
+  const cellModeHidden = useMediaQuery("(max-width: 560px)");
   const { t, i18n } = useTranslation();
   const [editor, setEditor] = useState<Editor>();
   const [document, setDocument] = useState<Workbook>();
@@ -97,20 +96,6 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     editor?.setLocale(i18n.language);
   }, [editor, i18n.language]);
   const failed = state === "error" || state === "denied";
-  const label =
-    document && !document.canEdit ? t("docs.read") : t("docs." + state);
-  const status = (
-    <Typography
-      slot="status"
-      variant="caption"
-      color="text.secondary"
-      noWrap
-      role="status"
-      sx={{ flexShrink: 0 }}
-    >
-      {label}
-    </Typography>
-  );
 
   return (
     <>
@@ -119,18 +104,26 @@ export default function WorkbookPage({ session, user }: AccountPage) {
         document &&
         createPortal(
           <>
-            <Stack
+            <Typography
               slot="title"
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: "center", minWidth: 0, px: 0.5 }}
+              variant="body2"
+              noWrap
+              sx={{ fontWeight: 600, minWidth: 0, px: 0.5 }}
             >
-              <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
-                {document.title}
+              {document.title}
+            </Typography>
+            {(state === "saving" || (cellModeHidden && !document.canEdit)) && (
+              <Typography
+                slot="status"
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                role="status"
+                sx={{ flexShrink: 0 }}
+              >
+                {document.canEdit ? t("docs.saving") : t("docs.read")}
               </Typography>
-              {!compact && status}
-            </Stack>
-            {compact && status}
+            )}
             <Tooltip title={t("docs.download")}>
               <IconButton
                 slot="download"
