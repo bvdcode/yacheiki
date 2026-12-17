@@ -33,5 +33,17 @@ namespace Yacheiki.Server.Controllers
         [TypeFilter<DocumentConflictFilter>]
         public async Task<IActionResult> RenameAsync(Guid id, DocumentInput input, CancellationToken ct)
             => await mediator.Send(new RenameDocument(UserId, id, input.Title), ct) ? NoContent() : NotFound();
+
+        [HttpGet("{id:guid}/members")]
+        public async Task<IActionResult> MembersAsync(Guid id, CancellationToken ct)
+        {
+            MemberDto[]? members = await mediator.Send(new ListMembers(UserId, id), ct);
+            return members is null ? NotFound() : Ok(members);
+        }
+
+        [HttpPut("{id:guid}/members")]
+        [TypeFilter<DocumentConflictFilter>]
+        public async Task<IActionResult> ShareAsync(Guid id, AccessInput input, CancellationToken ct)
+            => await mediator.Send(new ChangeAccess(UserId, id, input), ct) ? NoContent() : NotFound();
     }
 }
