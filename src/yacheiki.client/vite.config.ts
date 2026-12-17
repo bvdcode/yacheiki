@@ -1,10 +1,34 @@
 import react from "@vitejs/plugin-react";
+import { hash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import launchSettings from "../Yacheiki.Server/Properties/launchSettings.json" with { type: "json" };
 
 const config = defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "version-opencalc-core",
+      transformIndexHtml() {
+        const core = "/opencalc/editor.core.js";
+        const version = hash("sha256", readFileSync("public" + core)).slice(
+          0,
+          16,
+        );
+        return [
+          {
+            tag: "script",
+            attrs: { type: "importmap" },
+            children: JSON.stringify({
+              imports: { [core]: core + "?v=" + version },
+            }),
+            injectTo: "head-prepend",
+          },
+        ];
+      },
+    },
+  ],
   test: {
     environment: "jsdom",
   },
