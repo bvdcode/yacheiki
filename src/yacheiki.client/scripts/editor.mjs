@@ -9,9 +9,10 @@ import {
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
+import openCalc from "../opencalc.json" with { type: "json" };
 
 const repo = "https://github.com/CasualOffice/opencalc.git";
-const commit = "c6e2c05205ee50fe6abf2e3886ece1aa13157452";
+const { commit } = openCalc;
 const source = join("node_modules/.cache/opencalc-source", commit);
 const target = "public/opencalc";
 const engine = "node_modules/@opencalc/engine";

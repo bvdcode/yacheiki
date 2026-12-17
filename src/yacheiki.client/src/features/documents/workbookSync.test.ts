@@ -70,6 +70,29 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test("a late acknowledgement cannot apply to a different workbook", async () => {
+  let acknowledge!: () => void;
+  const response = new Promise<Response>((resolve) => {
+    acknowledge = () => resolve(Response.json({ revision: 1 }));
+  });
+  server.mockReturnValueOnce(response);
+  await vi.advanceTimersByTimeAsync(300);
+  expect(states.at(-1)).toBe("saving");
+  stop();
+
+  engine.collab_end();
+  engine.session_new();
+  engine.collab_begin(2, 0);
+  engine.session_set_cell(0, 0, 0, "99");
+  engine.collab_flush();
+  acknowledge();
+  await vi.advanceTimersByTimeAsync(300);
+
+  expect(engine.collab_revision()).toBe(0);
+  expect(engine.collab_unacknowledged()).toBe(true);
+  expect(engine.session_cell_input(0, 0, 0)).toBe("99");
+});
+
 test("a broken acknowledgement body retries the identical packet", async () => {
   const body = new ReadableStream({
     start(controller) {

@@ -29,7 +29,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import usePageTitle from "../../shared/usePageTitle";
@@ -40,6 +40,7 @@ export default function DocumentsPage({ session, user }: AccountPage) {
   const { t, i18n } = useTranslation();
   usePageTitle(t("docs.title"));
   const query = useQueryClient();
+  const navigate = useNavigate();
   const token = session.requestToken;
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Workbook | "new" | null>(null);
@@ -86,7 +87,8 @@ export default function DocumentsPage({ session, user }: AccountPage) {
       return result;
     },
     onSuccess: ({ id }) => {
-      window.location.assign("/documents/" + id);
+      void query.invalidateQueries({ queryKey: documentsKey });
+      void navigate("/documents/" + id);
     },
   });
   const rows = docs.data?.filter((d) =>
@@ -196,7 +198,6 @@ export default function DocumentsPage({ session, user }: AccountPage) {
                     >
                       <ListItemButton
                         component={Link}
-                        reloadDocument
                         to={"/documents/" + d.id}
                         sx={{ minWidth: 0, gap: 1.5, py: 1.6 }}
                       >

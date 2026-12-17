@@ -104,12 +104,15 @@ export default function App() {
       <Routes>
         <Route
           element={
-            <AccountPageLayout expanded {...account}>
+            <AccountPageLayout
+              catalog={<DocumentsPage {...account} />}
+              {...account}
+            >
               <Outlet />
             </AccountPageLayout>
           }
         >
-          <Route path="/" element={<DocumentsPage {...account} />} />
+          <Route index element={null} />
           <Route
             path="/documents/:id"
             element={<WorkbookPage key={pathname} {...account} />}

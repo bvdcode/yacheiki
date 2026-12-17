@@ -6,19 +6,19 @@ import { usePendingEdits } from "./usePendingEdits";
 import {
   Alert,
   Box,
-  CircularProgress,
   IconButton,
   Stack,
   Tooltip,
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
+import PageProgress from "../../shared/PageProgress";
 import usePageTitle from "../../shared/usePageTitle";
 import DownloadRounded from "@mui/icons-material/DownloadRounded";
 import { exportWorkbook, type Editor } from "./openCalc";
@@ -64,18 +64,18 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   }, [host, i18n]);
 
   const visible = !!document && state !== "denied";
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (visible && sheet) {
       setSheet?.(sheet);
       return () => setSheet?.(null);
     }
   }, [sheet, visible, setSheet]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     sheet?.setColorScheme(mode === "light" || mode === "dark" ? mode : "auto");
   }, [mode, sheet]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (document) {
       sheet?.chrome({ toolbar: document.canEdit });
     }
@@ -167,28 +167,20 @@ export default function WorkbookPage({ session, user }: AccountPage) {
           {t("docs." + state)}
         </Alert>
       )}
-      <Box sx={{ flex: 1, minHeight: 0, position: "relative" }}>
-        {!document && !failed && (
-          <Box sx={{ display: "grid", height: "100%", placeItems: "center" }}>
-            <CircularProgress />
-          </Box>
-        )}
-        <Box
-          ref={setHost}
-          inert={!visible}
-          aria-label={t("docs.editor")}
-          sx={{
-            position: "absolute",
-            inset: 0,
-            display: state === "denied" ? "none" : "block",
-            "& > opencalc-sheet": {
-              display: "block",
-              height: "100%",
-              visibility: visible ? "visible" : "hidden",
-            },
-          }}
-        />
-      </Box>
+      {!document && !failed && <PageProgress />}
+      <Box
+        ref={setHost}
+        inert={!visible}
+        aria-label={t("docs.editor")}
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          position: visible ? "relative" : "absolute",
+          inset: 0,
+          visibility: visible ? "visible" : "hidden",
+          "& > opencalc-sheet": { display: "block", height: "100%" },
+        }}
+      />
     </>
   );
 }

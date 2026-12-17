@@ -1,4 +1,5 @@
-import type { Editor } from "./openCalc";
+import openCalc from "../../../opencalc.json";
+import { type Editor, openCalcUrl } from "./openCalc";
 import { localizeHeader, localizeRibbon } from "./openCalcRibbon";
 import russian from "./openCalc.ru.json";
 import chrome from "./openCalcSheet.css?inline";
@@ -6,12 +7,22 @@ import chrome from "./openCalcSheet.css?inline";
 interface Sheet extends HTMLElement {
   ready: Promise<
     Editor & {
+      endEdit(refocus: boolean): void;
       setCapabilities(options: { chrome: "web"; canSaveAs: boolean }): void;
       relayout(): void;
     }
   >;
   chrome(options: { header?: boolean; toolbar?: boolean }): void;
   setColorScheme(scheme: "light" | "dark" | "auto"): void;
+}
+
+interface Ribbon {
+  start(options: {
+    root: ShadowRoot;
+    host: Element;
+    editor: Editor;
+  }): Promise<void>;
+  stop(root: ShadowRoot): void;
 }
 
 declare global {
@@ -26,28 +37,14 @@ function slot(name: string) {
   return element;
 }
 
-export async function mountSheet(
-  host: HTMLElement,
-  signal: AbortSignal,
-  language: string,
-) {
-  const url = "/opencalc/embed.js";
-  await import(/* @vite-ignore */ url);
-  if (language === "ru") {
-    await localizeRibbon();
-  }
-  signal.throwIfAborted();
-  const sheet = document.createElement("opencalc-sheet");
-  sheet.chrome({ header: true });
-  host.append(sheet);
-  signal.addEventListener("abort", () => sheet.remove(), { once: true });
+async function initialize(sheet: Sheet) {
   const editor = await sheet.ready;
-  signal.throwIfAborted();
   const root = sheet.shadowRoot;
+  const shell = root?.querySelector(".editor-body");
   const header = root?.querySelector(".app-header");
   const identity = header?.querySelector(".doc-identity");
   const actions = header?.querySelector(".header-right");
-  if (!root || !header || !identity || !actions) {
+  if (!root || !shell || !header || !identity || !actions) {
     throw new Error("OpenCalc header unavailable");
   }
 
@@ -55,18 +52,61 @@ export async function mountSheet(
   styles.replaceSync(chrome);
   root.adoptedStyleSheets.push(styles);
   header.prepend(slot("home"));
-  header.querySelector(".rb-qat")?.prepend(slot("download"));
   identity.after(slot("title"));
   actions.prepend(slot("actions"));
   actions.append(slot("account"));
   root.querySelector("#zoom-widget")?.before(slot("status"));
   editor.setCapabilities({ chrome: "web", canSaveAs: false });
   editor.setMessages("ru", russian);
+  const url = openCalcUrl(`ribbon.js?v=${openCalc.commit}`);
+  const ribbon: Ribbon = await import(/* @vite-ignore */ url);
+  return { editor, root, shell, ribbon };
+}
+
+// OpenCalc shares one editor core and its document listeners across the page.
+let instance:
+  { sheet: Sheet; ready: ReturnType<typeof initialize> } | undefined;
+
+export async function mountSheet(
+  host: HTMLElement,
+  signal: AbortSignal,
+  language: string,
+) {
+  const url = openCalcUrl(`embed.js?v=${openCalc.commit}`);
+  await Promise.all([import(/* @vite-ignore */ url), localizeRibbon(language)]);
+  signal.throwIfAborted();
+  const sheet = instance?.sheet ?? document.createElement("opencalc-sheet");
+  sheet.chrome({ header: true });
+  host.append(sheet);
+  signal.addEventListener("abort", () => sheet.remove(), { once: true });
+  if (!instance) {
+    const ready = initialize(sheet).catch((error: Error) => {
+      instance = undefined;
+      throw error;
+    });
+    instance = { sheet, ready };
+  }
+  const { editor, root, shell, ribbon } = await instance.ready;
+  signal.throwIfAborted();
+  await ribbon.start({ root, host: shell, editor });
+  signal.throwIfAborted();
+  root.querySelector(".rb-qat")?.prepend(slot("download"));
   if (language === "ru") {
     localizeHeader(root);
   }
   const observer = new ResizeObserver(() => editor.relayout());
   observer.observe(host);
-  signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect();
+      ribbon.stop(root);
+      editor.endEdit(false);
+      const engine = editor.wasmApi();
+      engine.collab_end();
+      engine.session_new();
+    },
+    { once: true },
+  );
   return { sheet, editor };
 }

@@ -51,8 +51,12 @@ export function encode(bytes: Uint8Array) {
   return btoa(parts.join(""));
 }
 
+export function openCalcUrl(file: string) {
+  return new URL(`/opencalc/${file}`, window.location.origin).href;
+}
+
 export async function importWorkbook(file: File) {
-  const url = "/opencalc/pkg/casual_calc_wasm.js";
+  const url = openCalcUrl("pkg/casual_calc_wasm.js");
   const module: typeof Engine = await import(/* @vite-ignore */ url);
   await module.default();
   module.session_open(new Uint8Array(await file.arrayBuffer()));

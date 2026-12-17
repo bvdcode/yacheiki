@@ -1,5 +1,6 @@
 import { Box, Container, Stack } from "@mui/material";
 import { useState, type ReactNode } from "react";
+import { useMatch } from "react-router-dom";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import AccountHeader from "./AccountHeader";
 import { AccountToolbarContext } from "./accountToolbarContext";
@@ -17,13 +18,19 @@ export default function AccountPageLayout({
   user,
   onLogout,
   notice,
-  expanded,
+  catalog,
   children,
 }: AccountPage & {
-  expanded?: boolean;
+  catalog?: ReactNode;
   children: ReactNode;
 }) {
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
+  const expanded = !!catalog;
+  const atHome = !!useMatch("/");
+  const [visitedHome, setVisitedHome] = useState(atHome);
+  if (atHome && !visitedHome) {
+    setVisitedHome(true);
+  }
   const [guard, setGuard] = useState<{ confirm: () => boolean } | null>(null);
   return (
     <Stack sx={{ position: "fixed", inset: 0 }}>
@@ -62,6 +69,7 @@ export default function AccountPageLayout({
           </Box>
         )}
         <AccountToolbarContext value={{ setSheet, setGuard }}>
+          {visitedHome && !sheet && catalog}
           {children}
         </AccountToolbarContext>
       </Container>
