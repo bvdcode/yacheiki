@@ -21,6 +21,11 @@
   border-radius: 0;
 }
 
+.rb-mobile button:disabled {
+  opacity: var(--mui-palette-action-disabledOpacity);
+  cursor: default;
+}
+
 slot[name="show-ribbon"] {
   display: none;
 }
@@ -129,11 +134,6 @@ slot[name="show-ribbon"] {
 
 @media (max-width: 740px) {
   .oc-chrome-ribbon .app-header .header-right {
-    gap: 0;
-  }
-
-  .rb-qat {
-    margin-left: 0;
     gap: 0;
   }
 

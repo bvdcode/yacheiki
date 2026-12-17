@@ -1,4 +1,4 @@
-// File participates in the same tab model, key tips and mobile picker as Home.
+// File and History use the same tab model, key tips and mobile picker as Home.
 export function adaptRibbon(source) {
   function edit(pattern, replacement = "") {
     if (!source.includes(pattern)) {
@@ -16,6 +16,19 @@ export function adaptRibbon(source) {
   }
 
   omit("const LABELS_KEY =", "/// One shell");
+  omit(
+    '    const logo = header.querySelector(".brand-logo")',
+    '    const search = h("div", "rb-search")',
+  );
+  edit(".rb-qat [data-keytip], ");
+  edit("QAT_KEYTIPS, ");
+  edit(
+    "li.dataset.cmd = it.id;",
+    `li.dataset.cmd = it.id;
+        if (!it.menu && !it.popup && c.enabled) {
+          b.disabled = li.disabled = !c.enabled();
+        }`,
+  );
   omit("  function buildBackstage()", "  function applyLabels(");
   omit("  function openBackstage()", "  function flatten(tab)");
   omit('    const file = h("button", "rb-file"', "    const tablist =");

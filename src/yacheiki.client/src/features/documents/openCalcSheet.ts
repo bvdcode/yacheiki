@@ -2,7 +2,7 @@ import openCalc from "../../../opencalc.json";
 import type { UserPreferences } from "../accounts/userPreferences";
 import { listenForFileActions, type FileAction } from "./openCalcFile";
 import { type Editor, openCalcUrl } from "./openCalc";
-import { dockRibbon, localizeHeader, localizeRibbon } from "./openCalcRibbon";
+import { dockRibbon, localizeHeader, prepareRibbon } from "./openCalcRibbon";
 import russian from "./openCalc.ru.json";
 import chrome from "./openCalcSheet.css?inline";
 
@@ -94,7 +94,7 @@ export async function mountSheet(
   await import(/* @vite-ignore */ url);
   signal.throwIfAborted();
   const sheet = instance?.sheet ?? document.createElement("opencalc-sheet");
-  await localizeRibbon(language, sheet);
+  const run = await prepareRibbon(language, sheet);
   signal.throwIfAborted();
   listenForFileActions(sheet, signal, onAction);
   sheet.chrome({ header: true });
@@ -131,5 +131,5 @@ export async function mountSheet(
     },
     { once: true },
   );
-  return { sheet, editor, controls };
+  return { sheet, editor, controls, run };
 }

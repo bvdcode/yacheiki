@@ -1,5 +1,10 @@
 import { openCalcUrl } from "./openCalc";
-import { fileTab, registerFileActions } from "./openCalcFile";
+import {
+  fileTab,
+  registerFileActions,
+  type RegisterFileAction,
+} from "./openCalcFile";
+import { historyGroup, type HistoryCommand } from "./workbookHistory";
 import russian from "./openCalc.ru.json";
 
 type Command =
@@ -10,16 +15,33 @@ type Tab = { id: string; label: string; groups: Group[] };
 const labels = new Map(Object.entries(russian));
 let englishTabs: Tab[] | undefined;
 
-export async function localizeRibbon(language: string, sheet: HTMLElement) {
+type Commands = {
+  register: RegisterFileAction;
+  run(id: HistoryCommand): boolean;
+};
+
+export async function prepareRibbon(language: string, sheet: HTMLElement) {
   const url = openCalcUrl("ribbon.model.js");
-  const { TABS }: { TABS: Tab[] } = await import(/* @vite-ignore */ url);
+  const commands = openCalcUrl("commands.js");
+  const [{ TABS }, { register, run }]: [{ TABS: Tab[] }, Commands] =
+    await Promise.all([
+      import(/* @vite-ignore */ url),
+      import(/* @vite-ignore */ commands),
+    ]);
   englishTabs ??= TABS.slice();
   const file = structuredClone(fileTab);
-  TABS.splice(0, TABS.length, file, ...structuredClone(englishTabs));
+  const tabs = structuredClone(englishTabs);
+  const home = tabs.find((tab) => tab.id === "home");
+  if (!home) {
+    throw new Error("OpenCalc Home tab unavailable");
+  }
+  home.groups.unshift(structuredClone(historyGroup));
+  TABS.splice(0, TABS.length, file, ...tabs);
   if (language === "ru") {
     translateTabs(TABS);
   }
-  await registerFileActions(file, sheet);
+  registerFileActions(file, sheet, register);
+  return run;
 }
 
 export function translateTabs(tabs: Tab[]) {

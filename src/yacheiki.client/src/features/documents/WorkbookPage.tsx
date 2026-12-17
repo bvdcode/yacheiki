@@ -8,6 +8,7 @@ import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import KeyboardArrowDownRounded from "@mui/icons-material/KeyboardArrowDownRounded";
 import { usePendingEdits } from "./usePendingEdits";
+import { historyShortcut } from "./workbookHistory";
 import {
   Alert,
   Box,
@@ -268,6 +269,16 @@ export default function WorkbookPage({ session, user }: AccountPage) {
         ref={setHost}
         inert={!visible}
         aria-label={t("docs.editor")}
+        onKeyDownCapture={(event) => {
+          const command = historyShortcut(event.nativeEvent);
+          if (command) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (document?.canEdit) {
+              workspace?.run(command);
+            }
+          }
+        }}
         sx={{
           flex: 1,
           minHeight: 0,

@@ -1,5 +1,3 @@
-import { openCalcUrl } from "./openCalc";
-
 const actions = ["workbook.new", "workbook.open", "workbook.download"] as const;
 export type FileAction = (typeof actions)[number];
 
@@ -48,16 +46,16 @@ export const fileTab = {
   ],
 };
 
-type Commands = {
-  register(id: FileAction, command: { label: string; run(): void }): void;
-};
+export type RegisterFileAction = (
+  id: FileAction,
+  command: { label: string; run(): void },
+) => void;
 
-export async function registerFileActions(
+export function registerFileActions(
   tab: typeof fileTab,
   sheet: HTMLElement,
+  register: RegisterFileAction,
 ) {
-  const url = openCalcUrl("commands.js");
-  const { register }: Commands = await import(/* @vite-ignore */ url);
   const buttons = tab.groups.flatMap((group) => group.items);
   for (const id of actions) {
     const item = buttons.find((button) => button.id === id);
