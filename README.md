@@ -19,7 +19,9 @@ For development, start `dotnet run --project src/Yacheiki.Server`. In another te
 
 ## Collaboration
 
-The browser runs the [OpenCalc](https://github.com/CasualOffice/opencalc/tree/sdk-v0.0.1) editor and WASM engine. The build fetches the pinned editor source from GitHub, checks its commit, and copies the editor, fonts, license and npm engine into the site. The server requires no separate calculation process.
+The browser runs the [OpenCalc editor and WASM engine](https://github.com/CasualOffice/opencalc/tree/c6e2c05205ee50fe6abf2e3886ece1aa13157452) from the application origin. The build downloads the pinned editor source, checks its commit and bundles the editor, icons, fonts, license and matching engine. The server requires no separate calculation process.
+
+The engine package in `src/yacheiki.client/vendor` is built from that revision with Rust 1.96.0, the `wasm32-unknown-unknown` target and wasm-bindgen CLI 0.2.126. To regenerate it from a clean checkout, run `./scripts/pack-engine.sh <opencalc-directory>` in `src/yacheiki.client` with the absolute path to OpenCalc. Install the resulting package with npm and keep the editor revision in `scripts/editor.mjs` in sync.
 
 Each workbook has an ordered PostgreSQL journal. A client submits a batch with the revision it edited. The server checks access and commits the next revision and the batch in one transaction. Retries of the same batch return the original acknowledgement. SignalR announces committed revisions to participants. Clients read missing batches in order and use OpenCalc to rebase pending edits after a conflict. Concurrent structural edits trigger a replay after pending changes are acknowledged. Replay resets the local undo history.
 

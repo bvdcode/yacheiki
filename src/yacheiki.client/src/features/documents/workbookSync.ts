@@ -57,7 +57,7 @@ export function synchronize(
       );
       signal.throwIfAborted();
       if (after === undefined) {
-        if (engine.protocol_version() !== 8) {
+        if (engine.protocol_version() !== 13) {
           throw new Error("OpenCalc protocol mismatch");
         }
         engine.collab_end();

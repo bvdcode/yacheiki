@@ -5,20 +5,27 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
+  rmSync,
 } from "node:fs";
 import { join } from "node:path";
 
 const repo = "https://github.com/CasualOffice/opencalc.git";
-const tag = "sdk-v0.0.1";
-const commit = "58f81ed6d48c0a4ed3973d6cf0cb5e2295085043";
-const source = "node_modules/.cache/opencalc";
+const commit = "c6e2c05205ee50fe6abf2e3886ece1aa13157452";
+const source = join("node_modules/.cache/opencalc-source", commit);
 const target = "public/opencalc";
-if (!existsSync(source)) {
-  execFileSync(
-    "git",
-    ["clone", "--depth=1", "--branch", tag, "--single-branch", repo, source],
-    { stdio: "inherit" },
-  );
+const engine = "node_modules/@opencalc/engine";
+const { version } = JSON.parse(
+  readFileSync(join(engine, "package.json"), "utf8"),
+);
+if (!version.endsWith("-" + commit.slice(0, 7))) {
+  throw new Error("OpenCalc editor and engine versions differ");
+}
+if (!existsSync(join(source, "webapp"))) {
+  const git = (...args) => execFileSync("git", args, { stdio: "inherit" });
+  git("init", "-q", source);
+  git("-C", source, "fetch", "--depth=1", repo, commit);
+  git("-C", source, "checkout", "-q", "--detach", commit);
 }
 if (
   execFileSync("git", ["-C", source, "rev-parse", "HEAD"], {
@@ -27,18 +34,21 @@ if (
 ) {
   throw new Error("Unexpected OpenCalc editor version");
 }
+rmSync(target, { recursive: true, force: true });
 const web = join(source, "webapp");
 mkdirSync(join(target, "pkg"), { recursive: true });
 for (const file of readdirSync(web)) {
-  if (/^editor(\..+)?\.(js|html|css)$/.test(file)) {
+  if (
+    file === "editor.html" ||
+    file === "icons.fluent.svg" ||
+    /^(editor|ribbon).*\.css$/.test(file) ||
+    (file.endsWith(".js") && !["site.js", "app.js"].includes(file))
+  ) {
     copyFileSync(join(web, file), join(target, file));
   }
 }
 cpSync(join(web, "fonts"), join(target, "fonts"), { recursive: true });
 copyFileSync(join(source, "LICENSE"), join(target, "LICENSE.txt"));
 for (const file of ["casual_calc_wasm.js", "casual_calc_wasm_bg.wasm"]) {
-  copyFileSync(
-    join("node_modules/@opencalc/engine", file),
-    join(target, "pkg", file),
-  );
+  copyFileSync(join(engine, file), join(target, "pkg", file));
 }
