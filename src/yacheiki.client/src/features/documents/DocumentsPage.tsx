@@ -33,7 +33,7 @@ import {
   useMediaQuery,
   type Theme,
 } from "@mui/material";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, ViewTransition } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "react-router-dom";
@@ -45,6 +45,8 @@ import type { Workbook } from "./documentsApi";
 import { cardActions, workbookCard } from "./workbookCardStyles";
 import { useWorkbookCatalog } from "./useWorkbookCatalog";
 import { useWorkbookSearch } from "./useWorkbookSearch";
+import { cardTransition, useAnimatedCatalog } from "./useAnimatedCatalog";
+import "./workbookGrid.css";
 
 export default function DocumentsPage({ session, user }: AccountPage) {
   const { t, i18n } = useTranslation();
@@ -66,8 +68,10 @@ export default function DocumentsPage({ session, user }: AccountPage) {
     }
   }, [atHome, resetCreation]);
 
+  const { visible, actionTooltip, showEmpty, gridRef, transitionName } =
+    useAnimatedCatalog(creation.catalog, atHome);
   const { rows, search, setSearch, searchInput } = useWorkbookSearch(
-    creation.catalog,
+    visible,
     atHome,
   );
   const date = new Intl.DateTimeFormat(i18n.language, {
@@ -122,20 +126,9 @@ export default function DocumentsPage({ session, user }: AccountPage) {
             <Alert severity="error">{apiErrorMessage(docs.error, t)}</Alert>
           )}
           {docs.isPending && <Typography>{t("common.loading")}</Typography>}
-          {rows?.length === 0 && (
-            <Stack
-              component={Paper}
-              variant="outlined"
-              sx={{ alignItems: "center", p: 6, gap: 2, textAlign: "center" }}
-            >
-              <GridOnRounded color="primary" sx={{ fontSize: 44 }} />
-              <Typography variant="h6">
-                {t(search ? "docs.noResults" : "docs.empty")}
-              </Typography>
-            </Stack>
-          )}
-          {rows && rows.length > 0 && (
+          {rows && (
             <List
+              ref={gridRef}
               disablePadding
               sx={{
                 display: "grid",
@@ -144,70 +137,97 @@ export default function DocumentsPage({ session, user }: AccountPage) {
                 gap: 2,
               }}
             >
-              {rows.map((d) => (
-                <Card
-                  component="li"
-                  variant="outlined"
-                  key={d.id}
-                  sx={workbookCard}
-                >
-                  <Stack
-                    direction="row"
-                    sx={{ alignItems: "center", gap: 1.5, minHeight: "3rem" }}
+              {rows.length === 0 && showEmpty && (
+                <ViewTransition default={cardTransition}>
+                  <Paper
+                    component="li"
+                    variant="outlined"
+                    sx={{ gridColumn: "1 / -1", p: 6, textAlign: "center" }}
                   >
-                    <Avatar
-                      variant="rounded"
-                      sx={{ bgcolor: "action.selected", color: "primary.main" }}
-                    >
-                      <GridOnRounded />
-                    </Avatar>
-                    <WorkbookTitle workbook={d} token={token} />
-                  </Stack>
-                  <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+                    <GridOnRounded color="primary" sx={{ fontSize: 44 }} />
+                    <Typography variant="h6" sx={{ mt: 2 }}>
+                      {t(search ? "docs.noResults" : "docs.empty")}
+                    </Typography>
+                  </Paper>
+                </ViewTransition>
+              )}
+              {rows.map((d, index) => (
+                <ViewTransition
+                  key={d.id}
+                  name={transitionName(d.id, index)}
+                  default={cardTransition}
+                >
+                  <Card component="li" variant="outlined" sx={workbookCard}>
                     <Stack
-                      sx={{ minWidth: 0, flex: 1, color: "text.secondary" }}
+                      direction="row"
+                      sx={{ alignItems: "center", gap: 1.5, minHeight: "3rem" }}
                     >
-                      <Typography variant="body2" noWrap title={d.owner}>
-                        {d.owner}
-                      </Typography>
-                      <Typography
-                        component="time"
-                        dateTime={d.modified}
-                        variant="caption"
-                        noWrap
+                      <Avatar
+                        variant="rounded"
+                        sx={{
+                          bgcolor: "action.selected",
+                          color: "primary.main",
+                        }}
                       >
-                        {date.format(new Date(d.modified))}
-                      </Typography>
+                        <GridOnRounded />
+                      </Avatar>
+                      <WorkbookTitle workbook={d} token={token} />
                     </Stack>
-                    {!d.isOwner && (
-                      <Chip
-                        size="small"
-                        label={t(d.canEdit ? "docs.edit" : "docs.read")}
-                      />
-                    )}
-                    {d.isOwner && (
-                      <Stack direction="row" sx={cardActions}>
-                        <Tooltip title={t("docs.share")}>
-                          <IconButton
-                            aria-label={t("docs.share")}
-                            onClick={() => setSharing(d)}
-                          >
-                            <ShareOutlined />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title={t("docs.delete")}>
-                          <IconButton
-                            aria-label={t("docs.delete")}
-                            onClick={() => setDeleteId(d.id)}
-                            sx={{ "&:hover": { color: "error.main" } }}
-                          >
-                            <DeleteOutlineRounded />
-                          </IconButton>
-                        </Tooltip>
+                    <Stack
+                      direction="row"
+                      sx={{ alignItems: "center", gap: 1 }}
+                    >
+                      <Stack
+                        sx={{ minWidth: 0, flex: 1, color: "text.secondary" }}
+                      >
+                        <Typography variant="body2" noWrap title={d.owner}>
+                          {d.owner}
+                        </Typography>
+                        <Typography
+                          component="time"
+                          dateTime={d.modified}
+                          variant="caption"
+                          noWrap
+                        >
+                          {date.format(new Date(d.modified))}
+                        </Typography>
                       </Stack>
-                    )}
-                  </Stack>
-                </Card>
+                      {!d.isOwner && (
+                        <Chip
+                          size="small"
+                          label={t(d.canEdit ? "docs.edit" : "docs.read")}
+                        />
+                      )}
+                      {d.isOwner && (
+                        <Stack direction="row" sx={cardActions}>
+                          <Tooltip
+                            title={t("docs.share")}
+                            {...actionTooltip(d.id + "-share")}
+                          >
+                            <IconButton
+                              aria-label={t("docs.share")}
+                              onClick={() => setSharing(d)}
+                            >
+                              <ShareOutlined />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip
+                            title={t("docs.delete")}
+                            {...actionTooltip(d.id + "-delete")}
+                          >
+                            <IconButton
+                              aria-label={t("docs.delete")}
+                              onClick={() => setDeleteId(d.id)}
+                              sx={{ "&:hover": { color: "error.main" } }}
+                            >
+                              <DeleteOutlineRounded />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
+                      )}
+                    </Stack>
+                  </Card>
+                </ViewTransition>
               ))}
             </List>
           )}

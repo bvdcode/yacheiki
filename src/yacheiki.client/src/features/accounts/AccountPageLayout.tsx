@@ -26,6 +26,7 @@ export default function AccountPageLayout({
 }) {
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
+  const [createdId, setCreatedId] = useState<string>();
   const expanded = !!catalog;
   const atHome = !!useMatch("/");
   const [visitedHome, setVisitedHome] = useState(atHome);
@@ -71,7 +72,9 @@ export default function AccountPageLayout({
             {notice}
           </Box>
         )}
-        <AccountToolbarContext value={{ actions, setSheet, setGuard }}>
+        <AccountToolbarContext
+          value={{ actions, createdId, setCreatedId, setSheet, setGuard }}
+        >
           {showingCatalog && catalog}
           {children}
         </AccountToolbarContext>

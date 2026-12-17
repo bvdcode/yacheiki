@@ -1,0 +1,28 @@
+::view-transition-group(*.workbook-card) {
+  animation-duration: 250ms;
+  animation-delay: 60ms;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+::view-transition-old(*.workbook-card):only-child {
+  animation: workbook-out 120ms ease-out both;
+}
+
+::view-transition-new(*.workbook-card):only-child {
+  animation: workbook-in 170ms 165ms ease-out both;
+}
+
+@keyframes workbook-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes workbook-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}

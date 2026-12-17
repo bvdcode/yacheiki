@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, type ChangeEvent } from "react";
+import { useContext, useRef, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { randomAnimalName } from "../../shared/i18n/randomAnimalName";
+import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import {
   documentsKey,
   path,
@@ -18,6 +19,7 @@ export function useWorkbookCreation(token: string, catalog?: Workbook[]) {
   const { t } = useTranslation();
   const query = useQueryClient();
   const navigate = useNavigate();
+  const toolbar = useContext(AccountToolbarContext);
   const ref = useRef<HTMLInputElement>(null);
   const creation = useMutation({
     mutationKey,
@@ -36,6 +38,7 @@ export function useWorkbookCreation(token: string, catalog?: Workbook[]) {
       return result;
     },
     onSuccess: ({ id }) => {
+      toolbar?.setCreatedId(id);
       void query.invalidateQueries({ queryKey: documentsKey });
       return navigate("/documents/" + id);
     },
