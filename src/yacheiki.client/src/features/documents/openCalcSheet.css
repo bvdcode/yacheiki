@@ -1,0 +1,21 @@
+.oc-chrome-ribbon .app-header :is(.brand-logo, .doc-identity),
+.bottom-status,
+#tb-status {
+  display: none;
+}
+
+.oc-chrome-ribbon .app-header .header-right {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 600px) {
+  .oc-chrome-ribbon .app-header {
+    padding-inline: 6px;
+  }
+
+  .oc-chrome-ribbon .app-header .header-right,
+  .rb-qat {
+    margin-left: 0;
+    gap: 0;
+  }
+}

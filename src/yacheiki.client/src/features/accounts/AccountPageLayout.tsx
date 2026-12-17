@@ -23,7 +23,7 @@ export default function AccountPageLayout({
   expanded?: boolean;
   children: ReactNode;
 }) {
-  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
+  const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const [guard, setGuard] = useState<{ confirm: () => boolean } | null>(null);
   return (
     <Stack sx={{ position: "fixed", inset: 0 }}>
@@ -33,7 +33,7 @@ export default function AccountPageLayout({
         onLogout={onLogout}
         confirmLogout={() => guard?.confirm() ?? true}
         expanded={expanded}
-        pageToolbarRef={setToolbar}
+        sheet={sheet}
       />
       <Container
         component="main"
@@ -62,7 +62,7 @@ export default function AccountPageLayout({
             {notice}
           </Box>
         )}
-        <AccountToolbarContext value={{ toolbar, setGuard }}>
+        <AccountToolbarContext value={{ setSheet, setGuard }}>
           {children}
         </AccountToolbarContext>
       </Container>

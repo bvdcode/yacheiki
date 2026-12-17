@@ -19,7 +19,8 @@ import {
   useTheme,
 } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type Ref } from "react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
@@ -39,7 +40,7 @@ type Props = {
   onLogout: () => void;
   confirmLogout: () => boolean;
   expanded?: boolean;
-  pageToolbarRef: Ref<HTMLDivElement>;
+  sheet: HTMLElement | null;
 };
 
 export default function AccountHeader({
@@ -48,7 +49,7 @@ export default function AccountHeader({
   onLogout,
   confirmLogout,
   expanded,
-  pageToolbarRef,
+  sheet,
 }: Props) {
   const { t } = useTranslation();
   const menuEdge = useTheme().direction === "rtl" ? "left" : "right";
@@ -86,6 +87,144 @@ export default function AccountHeader({
     }
   }
 
+  const controls = (
+    <>
+      <Box
+        component={Link}
+        to="/"
+        aria-label={t("appName")}
+        slot="home"
+        sx={{
+          color: "inherit",
+          textDecoration: "none",
+          WebkitTapHighlightColor: "transparent",
+          borderRadius: 1,
+          flexShrink: 0,
+        }}
+      >
+        <Brand compact={!!sheet} />
+      </Box>
+
+      <Stack
+        slot="account"
+        direction="row"
+        spacing={{ xs: 0.25, sm: 0.75 }}
+        sx={{
+          alignItems: "center",
+          flexShrink: 0,
+          py: sheet ? 0 : { xs: 0.75, sm: 0 },
+        }}
+      >
+        <IconButton
+          id="account-menu-button"
+          aria-label={t("auth.accountMenu")}
+          title={t("auth.accountMenu")}
+          aria-haspopup="menu"
+          aria-controls={open ? "account-menu" : undefined}
+          aria-expanded={open}
+          onClick={(event) => setAnchor(event.currentTarget)}
+          sx={{ p: 0.25, flexShrink: 0 }}
+        >
+          <Avatar
+            sx={sheet ? { width: 32, height: 32, fontSize: 16 } : undefined}
+            src={user.pictureUrl ?? undefined}
+            slotProps={{ img: { alt: "", referrerPolicy: "no-referrer" } }}
+            aria-hidden="true"
+          >
+            {Array.from(user.username)[0]?.toLocaleUpperCase()}
+          </Avatar>
+        </IconButton>
+      </Stack>
+      <Menu
+        anchorEl={anchor}
+        open={open}
+        onClose={close}
+        anchorOrigin={{ vertical: "bottom", horizontal: menuEdge }}
+        transformOrigin={{ vertical: "top", horizontal: menuEdge }}
+        slotProps={{
+          list: {
+            id: "account-menu",
+            "aria-labelledby": "account-menu-button",
+          },
+          paper: { sx: { minWidth: 216, mt: 0.75 } },
+        }}
+      >
+        <Box sx={{ px: 2, py: 1, maxWidth: 240 }}>
+          <Typography variant="subtitle2" noWrap>
+            {user.username}
+          </Typography>
+        </Box>
+        <Divider sx={{ mb: 0.5 }} />
+        <MenuItem
+          component={Link}
+          to="/profile"
+          onClick={close}
+          disabled={logout.isPending}
+        >
+          <ListItemIcon>
+            <PersonOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("auth.profileSettings")}</ListItemText>
+        </MenuItem>
+        {user.isAdmin && (
+          <MenuItem
+            component={Link}
+            to="/admin"
+            onClick={close}
+            disabled={logout.isPending}
+          >
+            <ListItemIcon>
+              <AdminPanelSettingsOutlined fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t("auth.admin")}</ListItemText>
+          </MenuItem>
+        )}
+        <Divider />
+        <MenuItem
+          onClick={() => {
+            if (confirmLogout()) {
+              logout.mutate();
+            }
+          }}
+          disabled={logout.isPending}
+          aria-busy={logout.isPending}
+          sx={{ color: "error.main" }}
+        >
+          <ListItemIcon sx={{ color: "inherit" }}>
+            {logout.isPending ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : (
+              <LogoutOutlined fontSize="small" />
+            )}
+          </ListItemIcon>
+          <ListItemText>{t("auth.logout")}</ListItemText>
+        </MenuItem>
+        {versionLabel && <Divider />}
+        {versionLabel && (
+          <MenuItem
+            component="a"
+            href={versionUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={close}
+            disabled={logout.isPending}
+            sx={{
+              justifyContent: "center",
+              color: "text.secondary",
+              minHeight: 32,
+            }}
+          >
+            <Typography component="span" variant="caption" dir="ltr">
+              {versionLabel}
+            </Typography>
+          </MenuItem>
+        )}
+      </Menu>
+    </>
+  );
+  if (sheet) {
+    return createPortal(controls, sheet);
+  }
   return (
     <AppBar
       position="sticky"
@@ -106,155 +245,13 @@ export default function AccountHeader({
           sx={{
             justifyContent: "space-between",
             gap: { xs: 0.5, sm: 1 },
-            "&:has([data-account-toolbar-page] > *) [data-toolbar-brand] span":
-              {
-                display: { xs: "none", sm: "block" },
-              },
             minHeight: {
               xs: "var(--yacheiki-account-toolbar-height)",
               sm: "var(--yacheiki-account-toolbar-height)",
             },
           }}
         >
-          <Box
-            component={Link}
-            to="/"
-            aria-label={t("appName")}
-            data-toolbar-brand
-            sx={{
-              color: "inherit",
-              textDecoration: "none",
-              WebkitTapHighlightColor: "transparent",
-              borderRadius: 1,
-              flexShrink: 0,
-            }}
-          >
-            <Brand />
-          </Box>
-
-          <Box
-            ref={pageToolbarRef}
-            data-account-toolbar-page
-            sx={{
-              minWidth: 0,
-              flex: 1,
-              "&:empty": { display: "block" },
-            }}
-          />
-
-          <Stack
-            direction="row"
-            spacing={{ xs: 0.25, sm: 0.75 }}
-            sx={{
-              alignItems: "center",
-              flexShrink: 0,
-              py: { xs: 0.75, sm: 0 },
-            }}
-          >
-            <IconButton
-              id="account-menu-button"
-              aria-label={t("auth.accountMenu")}
-              title={t("auth.accountMenu")}
-              aria-haspopup="menu"
-              aria-controls={open ? "account-menu" : undefined}
-              aria-expanded={open}
-              onClick={(event) => setAnchor(event.currentTarget)}
-              sx={{ p: 0.25, flexShrink: 0 }}
-            >
-              <Avatar
-                src={user.pictureUrl ?? undefined}
-                slotProps={{ img: { alt: "", referrerPolicy: "no-referrer" } }}
-                aria-hidden="true"
-              >
-                {Array.from(user.username)[0]?.toLocaleUpperCase()}
-              </Avatar>
-            </IconButton>
-          </Stack>
-          <Menu
-            anchorEl={anchor}
-            open={open}
-            onClose={close}
-            anchorOrigin={{ vertical: "bottom", horizontal: menuEdge }}
-            transformOrigin={{ vertical: "top", horizontal: menuEdge }}
-            slotProps={{
-              list: {
-                id: "account-menu",
-                "aria-labelledby": "account-menu-button",
-              },
-              paper: { sx: { minWidth: 216, mt: 0.75 } },
-            }}
-          >
-            <Box sx={{ px: 2, py: 1, maxWidth: 240 }}>
-              <Typography variant="subtitle2" noWrap>
-                {user.username}
-              </Typography>
-            </Box>
-            <Divider sx={{ mb: 0.5 }} />
-            <MenuItem
-              component={Link}
-              to="/profile"
-              onClick={close}
-              disabled={logout.isPending}
-            >
-              <ListItemIcon>
-                <PersonOutlined fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>{t("auth.profileSettings")}</ListItemText>
-            </MenuItem>
-            {user.isAdmin && (
-              <MenuItem
-                component={Link}
-                to="/admin"
-                onClick={close}
-                disabled={logout.isPending}
-              >
-                <ListItemIcon>
-                  <AdminPanelSettingsOutlined fontSize="small" />
-                </ListItemIcon>
-                <ListItemText>{t("auth.admin")}</ListItemText>
-              </MenuItem>
-            )}
-            <Divider />
-            <MenuItem
-              onClick={() => {
-                if (confirmLogout()) {
-                  logout.mutate();
-                }
-              }}
-              disabled={logout.isPending}
-              aria-busy={logout.isPending}
-              sx={{ color: "error.main" }}
-            >
-              <ListItemIcon sx={{ color: "inherit" }}>
-                {logout.isPending ? (
-                  <CircularProgress size={18} color="inherit" />
-                ) : (
-                  <LogoutOutlined fontSize="small" />
-                )}
-              </ListItemIcon>
-              <ListItemText>{t("auth.logout")}</ListItemText>
-            </MenuItem>
-            {versionLabel && <Divider />}
-            {versionLabel && (
-              <MenuItem
-                component="a"
-                href={versionUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={close}
-                disabled={logout.isPending}
-                sx={{
-                  justifyContent: "center",
-                  color: "text.secondary",
-                  minHeight: 32,
-                }}
-              >
-                <Typography component="span" variant="caption" dir="ltr">
-                  {versionLabel}
-                </Typography>
-              </MenuItem>
-            )}
-          </Menu>
+          {controls}
         </Toolbar>
       </Container>
     </AppBar>

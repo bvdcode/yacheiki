@@ -1,6 +1,8 @@
-import russian from "./openCalc.ru.json";
+import { useColorScheme } from "@mui/material/styles";
+import { mountSheet } from "./openCalcSheet";
+import SharingDialog from "./SharingDialog";
+import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import { usePendingEdits } from "./usePendingEdits";
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
 import {
   Alert,
   Box,
@@ -17,47 +19,65 @@ import { useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import usePageTitle from "../../shared/usePageTitle";
+import DownloadRounded from "@mui/icons-material/DownloadRounded";
 import { exportWorkbook, type Editor } from "./openCalc";
 import { synchronize, type SyncState } from "./workbookSync";
 import type { Workbook } from "./documentsApi";
 
-export default function WorkbookPage({ session }: AccountPage) {
+export default function WorkbookPage({ session, user }: AccountPage) {
   const { id } = useParams();
   const [token] = useState(session.requestToken);
-  const toolbar = useContext(AccountToolbarContext)?.toolbar;
+  const setSheet = useContext(AccountToolbarContext)?.setSheet;
+  const [sheet, setElement] =
+    useState<HTMLElementTagNameMap["opencalc-sheet"]>();
+  const { mode } = useColorScheme();
   const { t, i18n } = useTranslation();
   const [editor, setEditor] = useState<Editor>();
   const [document, setDocument] = useState<Workbook>();
   const [state, setState] = useState<SyncState>("loading");
-  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [sharing, setSharing] = useState(false);
   usePendingEdits(editor, state);
   usePageTitle(document?.title);
   useEffect(() => {
-    if (!frame) {
+    if (!host) {
       return;
     }
-    let attempts = 0;
-    const timer = window.setInterval(() => {
-      const win = frame.contentWindow;
-      const engine = win?.opencalcEditor;
-      if (
-        engine &&
-        win.document
-          .getElementById("tb-status")
-          ?.textContent?.startsWith("engine v")
-      ) {
-        window.clearInterval(timer);
-        win.document.querySelector(".bottom-status")?.remove();
-        win.document.getElementById("tb-status")?.setAttribute("hidden", "");
-        engine.setMessages("ru", russian);
-        setEditor(engine);
-      } else if (++attempts >= 300) {
-        window.clearInterval(timer);
-        setState("error");
-      }
-    }, 100);
-    return () => window.clearInterval(timer);
-  }, [frame]);
+    const controller = new AbortController();
+    void mountSheet(host, controller.signal)
+      .then(({ sheet, editor }) => {
+        if (!controller.signal.aborted) {
+          setElement(sheet);
+          setEditor(editor);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setState("error");
+        }
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [host]);
+
+  const visible = !!document && state !== "denied";
+  useEffect(() => {
+    if (visible && sheet) {
+      setSheet?.(sheet);
+      return () => setSheet?.(null);
+    }
+  }, [sheet, visible, setSheet]);
+
+  useEffect(() => {
+    sheet?.setColorScheme(mode === "light" || mode === "dark" ? mode : "auto");
+  }, [mode, sheet]);
+
+  useEffect(() => {
+    if (document) {
+      sheet?.chrome({ toolbar: document.canEdit });
+    }
+  }, [sheet, document]);
 
   useEffect(() => {
     if (editor && id) {
@@ -73,27 +93,34 @@ export default function WorkbookPage({ session }: AccountPage) {
     document && !document.canEdit ? t("docs.read") : t("docs." + state);
   return (
     <>
-      {toolbar &&
+      {sheet &&
+        visible &&
         document &&
         createPortal(
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ pl: 1, alignItems: "center" }}
-          >
-            <Typography noWrap sx={{ flex: 1, fontWeight: 700 }}>
-              {document.title}
-            </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              noWrap
-              role="status"
+          <>
+            <Stack
+              slot="title"
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: "center", minWidth: 0, px: 0.5 }}
             >
-              {label}
-            </Typography>
+              <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
+                {document.title}
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                role="status"
+                sx={{ flexShrink: 0, display: { xs: "none", sm: "block" } }}
+              >
+                {label}
+              </Typography>
+            </Stack>
             <Tooltip title={t("docs.download")}>
               <IconButton
+                slot="download"
+                size="small"
                 aria-label={t("docs.download")}
                 onClick={() => {
                   if (editor) {
@@ -101,12 +128,32 @@ export default function WorkbookPage({ session }: AccountPage) {
                   }
                 }}
               >
-                <DownloadRounded />
+                <DownloadRounded fontSize="small" />
               </IconButton>
             </Tooltip>
-          </Stack>,
-          toolbar,
+            {document.isOwner && (
+              <Tooltip title={t("docs.share")}>
+                <IconButton
+                  slot="actions"
+                  size="small"
+                  aria-label={t("docs.share")}
+                  onClick={() => setSharing(true)}
+                >
+                  <PersonAddAltOutlined fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+          </>,
+          sheet,
         )}
+      {sharing && visible && document && (
+        <SharingDialog
+          sharing={document}
+          token={token}
+          userId={user.id}
+          close={() => setSharing(false)}
+        />
+      )}
       {(failed || state === "offline") && (
         <Alert severity={failed ? "error" : "warning"}>
           {t("docs." + state)}
@@ -119,17 +166,18 @@ export default function WorkbookPage({ session }: AccountPage) {
           </Box>
         )}
         <Box
-          component="iframe"
-          ref={setFrame}
-          title={t("docs.editor")}
-          src="/opencalc/editor.html?mode=embedded"
+          ref={setHost}
+          inert={!visible}
+          aria-label={t("docs.editor")}
           sx={{
-            width: "100%",
-            height: "100%",
-            border: 0,
             position: "absolute",
             inset: 0,
-            visibility: document && state !== "denied" ? "visible" : "hidden",
+            display: state === "denied" ? "none" : "block",
+            "& > opencalc-sheet": {
+              display: "block",
+              height: "100%",
+              visibility: visible ? "visible" : "hidden",
+            },
           }}
         />
       </Box>

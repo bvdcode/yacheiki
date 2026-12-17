@@ -11,7 +11,6 @@ import {
 } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { documentsKey, path, write, type Workbook } from "./documentsApi";
 
@@ -26,7 +25,6 @@ export default function TitleDialog({
 }) {
   const { t } = useTranslation();
   const query = useQueryClient();
-  const navigate = useNavigate();
   const save = useMutation({
     mutationFn: async (title: string) => {
       if (editing === "new") {
@@ -41,7 +39,7 @@ export default function TitleDialog({
       close();
       void query.invalidateQueries({ queryKey: documentsKey });
       if (id) {
-        void navigate("/documents/" + id);
+        window.location.assign("/documents/" + id);
       }
     },
   });

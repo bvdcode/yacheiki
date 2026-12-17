@@ -26,11 +26,6 @@ export type Editor = {
     editable: boolean;
   }): void;
 };
-declare global {
-  interface Window {
-    opencalcEditor?: Editor;
-  }
-}
 
 export function exportWorkbook(engine: SheetEngine, title: string) {
   const blob = new Blob([Uint8Array.from(engine.session_save())], {
