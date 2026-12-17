@@ -24,3 +24,5 @@ coverage/
 !.env.example
 
 src/yacheiki.client/public/opencalc/
+src/yacheiki.client/public/icons/
+src/yacheiki.client/public/favicon.ico
