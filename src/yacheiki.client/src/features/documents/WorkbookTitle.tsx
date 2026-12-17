@@ -92,6 +92,7 @@ export default function WorkbookTitle({
       onDoubleClick={begin}
       sx={{
         position: "relative",
+        display: inHeader ? "inline" : "block",
         userSelect: canRename ? "none" : undefined,
         cursor: inHeader && canRename ? "text" : undefined,
       }}
@@ -109,7 +110,7 @@ export default function WorkbookTitle({
         alignItems: "center",
         minWidth: "min(100%, 9ch)",
         gap: 0.5,
-        width: "fit-content",
+        width: editing && !inHeader ? "100%" : "fit-content",
         maxWidth: inHeader ? undefined : "100%",
         px: inHeader ? 0.5 : 0,
         "& button, & [role=progressbar]": {
@@ -136,21 +137,34 @@ export default function WorkbookTitle({
       <Typography
         component="span"
         variant={inHeader ? "body2" : "body1"}
-        noWrap
+        noWrap={inHeader}
         title={workbook.title}
         sx={{
           fontWeight: inHeader ? 600 : 700,
           flexGrow: editing ? 1 : 0,
-          position: editing ? "relative" : "static",
+          minWidth: 0,
+          position: editing && inHeader ? "relative" : "static",
+          ...(!inHeader &&
+            !editing && {
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
+              overflow: "hidden",
+              overflowWrap: "anywhere",
+            }),
         }}
       >
         {editing ? (
           <>
-            <Box component="span" sx={{ visibility: "hidden" }}>
-              {workbook.title}
-            </Box>
+            {inHeader && (
+              <Box component="span" sx={{ visibility: "hidden" }}>
+                {workbook.title}
+              </Box>
+            )}
             <InputBase
               autoFocus
+              multiline={!inHeader}
+              maxRows={2}
               defaultValue={workbook.title}
               slotProps={{
                 input: {
@@ -168,21 +182,27 @@ export default function WorkbookTitle({
                   setEditing(false);
                 } else if (event.key === "Enter") {
                   event.preventDefault();
-                  if (event.target instanceof HTMLInputElement) {
+                  if (
+                    event.target instanceof HTMLInputElement ||
+                    event.target instanceof HTMLTextAreaElement
+                  ) {
                     event.target.blur();
                   }
                 }
               }}
               onBlur={(event) => {
-                const title = event.target.value.trim();
+                const title = event.target.value
+                  .replace(/[\r\n]+/g, " ")
+                  .trim();
                 setEditing(false);
                 if (canRename && title && title !== workbook.title) {
                   rename.mutate(title);
                 }
               }}
               sx={{
-                position: "absolute",
-                inset: 0,
+                ...(inHeader && { position: "absolute", inset: 0 }),
+                display: "flex",
+                p: 0,
                 font: "inherit",
                 letterSpacing: "inherit",
                 "&::after": {

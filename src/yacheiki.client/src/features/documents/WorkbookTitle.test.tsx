@@ -43,15 +43,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("double-clicking the name in the list edits it without opening the workbook", async () => {
+test("double-clicking a card title edits it and Enter saves a single name", async () => {
   const write = renderTitle(true);
   const name = screen.getByText(workbook.title);
   fireEvent.click(name, { detail: 1 });
   fireEvent.click(name, { detail: 2 });
   fireEvent.doubleClick(name);
   const field = screen.getByRole("textbox");
+  expect(field).toBeInstanceOf(HTMLTextAreaElement);
   expect(document.activeElement).toBe(field);
-  fireEvent.change(field, { target: { value: "  New budget  " } });
+  fireEvent.change(field, { target: { value: "  New\nbudget  " } });
   fireEvent.keyDown(field, { key: "Enter" });
   await waitFor(() =>
     expect(write).toHaveBeenCalledWith(
@@ -84,6 +85,7 @@ test("leaving the header input saves the new name", async () => {
   renderTitle(true, renamed);
   fireEvent.click(screen.getByRole("button"));
   const field = screen.getByRole("textbox");
+  expect(field).toBeInstanceOf(HTMLInputElement);
   fireEvent.change(field, { target: { value: "  Итоги  " } });
   fireEvent.blur(field);
   await waitFor(() => expect(renamed).toHaveBeenCalledWith("Итоги"));

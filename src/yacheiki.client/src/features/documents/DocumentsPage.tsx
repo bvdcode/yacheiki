@@ -12,6 +12,7 @@ import {
   Avatar,
   Box,
   Button,
+  Card,
   Chip,
   CircularProgress,
   Container,
@@ -24,8 +25,6 @@ import {
   IconButton,
   InputAdornment,
   List,
-  ListItem,
-  ListItemText,
   Paper,
   Stack,
   TextField,
@@ -43,6 +42,7 @@ import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import usePageTitle from "../../shared/usePageTitle";
 import type { Workbook } from "./documentsApi";
+import { cardActions, workbookCard } from "./workbookCardStyles";
 import { useWorkbookCatalog } from "./useWorkbookCatalog";
 import { useWorkbookSearch } from "./useWorkbookSearch";
 
@@ -91,7 +91,7 @@ export default function DocumentsPage({ session, user }: AccountPage) {
           </Tooltip>,
           actions,
         )}
-      <Container maxWidth="lg" sx={{ pt: 3, pb: 13 }}>
+      <Container maxWidth="xl" sx={{ pt: 3, pb: 13 }}>
         <Stack spacing={2}>
           <TextField
             inputRef={searchInput}
@@ -122,113 +122,94 @@ export default function DocumentsPage({ session, user }: AccountPage) {
             <Alert severity="error">{apiErrorMessage(docs.error, t)}</Alert>
           )}
           {docs.isPending && <Typography>{t("common.loading")}</Typography>}
-          {rows && (
-            <Paper variant="outlined" sx={{ overflow: "hidden" }}>
-              {rows.length === 0 ? (
-                <Stack
-                  sx={{
-                    alignItems: "center",
-                    p: 6,
-                    gap: 2,
-                    textAlign: "center",
-                  }}
+          {rows?.length === 0 && (
+            <Stack
+              component={Paper}
+              variant="outlined"
+              sx={{ alignItems: "center", p: 6, gap: 2, textAlign: "center" }}
+            >
+              <GridOnRounded color="primary" sx={{ fontSize: 44 }} />
+              <Typography variant="h6">
+                {t(search ? "docs.noResults" : "docs.empty")}
+              </Typography>
+            </Stack>
+          )}
+          {rows && rows.length > 0 && (
+            <List
+              disablePadding
+              sx={{
+                display: "grid",
+                gridTemplateColumns:
+                  "repeat(auto-fill, minmax(min(100%, 16.75rem), 1fr))",
+                gap: 2,
+              }}
+            >
+              {rows.map((d) => (
+                <Card
+                  component="li"
+                  variant="outlined"
+                  key={d.id}
+                  sx={workbookCard}
                 >
-                  <GridOnRounded color="primary" sx={{ fontSize: 44 }} />
-                  <Typography variant="h6">
-                    {t(search ? "docs.noResults" : "docs.empty")}
-                  </Typography>
-                </Stack>
-              ) : (
-                <List disablePadding>
-                  {rows.map((d, index) => (
-                    <ListItem
-                      key={d.id}
-                      disablePadding
-                      divider={index < rows.length - 1}
-                      sx={{
-                        px: 2,
-                        pr: 1,
-                        py: 1.6,
-                        gap: 1.5,
-                        "&:hover:has(a)": { bgcolor: "action.hover" },
-                        "&:has(a:focus-visible)": { bgcolor: "action.focus" },
-                        "& a": { color: "inherit", textDecoration: "none" },
-                        "& a::before": {
-                          content: '""',
-                          position: "absolute",
-                          inset: 0,
-                        },
-                      }}
+                  <Stack
+                    direction="row"
+                    sx={{ alignItems: "center", gap: 1.5, minHeight: "3rem" }}
+                  >
+                    <Avatar
+                      variant="rounded"
+                      sx={{ bgcolor: "action.selected", color: "primary.main" }}
                     >
-                      <Avatar
-                        variant="rounded"
-                        sx={{
-                          bgcolor: "primary.main",
-                          color: "primary.contrastText",
-                          display: { xs: "none", sm: "flex" },
-                        }}
+                      <GridOnRounded />
+                    </Avatar>
+                    <WorkbookTitle workbook={d} token={token} />
+                  </Stack>
+                  <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+                    <Stack
+                      sx={{ minWidth: 0, flex: 1, color: "text.secondary" }}
+                    >
+                      <Typography variant="body2" noWrap title={d.owner}>
+                        {d.owner}
+                      </Typography>
+                      <Typography
+                        component="time"
+                        dateTime={d.modified}
+                        variant="caption"
+                        noWrap
                       >
-                        <GridOnRounded />
-                      </Avatar>
-                      <ListItemText
-                        slotProps={{
-                          primary: { component: "span" },
-                          secondary: { noWrap: true },
-                        }}
-                        primary={<WorkbookTitle workbook={d} token={token} />}
-                        secondary={
-                          d.owner + " · " + date.format(new Date(d.modified))
-                        }
+                        {date.format(new Date(d.modified))}
+                      </Typography>
+                    </Stack>
+                    {!d.isOwner && (
+                      <Chip
+                        size="small"
+                        label={t(d.canEdit ? "docs.edit" : "docs.read")}
                       />
-                      {!d.isOwner && (
-                        <Chip
-                          size="small"
-                          label={t(d.canEdit ? "docs.edit" : "docs.read")}
-                        />
-                      )}
-                      {d.isOwner && (
-                        <Stack
-                          direction="row"
-                          sx={{
-                            position: "relative",
-                            opacity: 0,
-                            transition: (theme) =>
-                              theme.transitions.create("opacity", {
-                                duration: theme.transitions.duration.shorter,
-                              }),
-                            "li:hover &, li:has(:focus-visible) &": {
-                              opacity: 1,
-                            },
-                            "@media (hover: none)": { opacity: 1 },
-                            "@media (prefers-reduced-motion: reduce)": {
-                              transition: "none",
-                            },
-                          }}
-                        >
-                          <Tooltip title={t("docs.share")}>
-                            <IconButton
-                              aria-label={t("docs.share")}
-                              onClick={() => setSharing(d)}
-                            >
-                              <ShareOutlined />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={t("docs.delete")}>
-                            <IconButton
-                              aria-label={t("docs.delete")}
-                              onClick={() => setDeleteId(d.id)}
-                              sx={{ "&:hover": { color: "error.main" } }}
-                            >
-                              <DeleteOutlineRounded />
-                            </IconButton>
-                          </Tooltip>
-                        </Stack>
-                      )}
-                    </ListItem>
-                  ))}
-                </List>
-              )}
-            </Paper>
+                    )}
+                    {d.isOwner && (
+                      <Stack direction="row" sx={cardActions}>
+                        <Tooltip title={t("docs.share")}>
+                          <IconButton
+                            aria-label={t("docs.share")}
+                            onClick={() => setSharing(d)}
+                          >
+                            <ShareOutlined />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={t("docs.delete")}>
+                          <IconButton
+                            aria-label={t("docs.delete")}
+                            onClick={() => setDeleteId(d.id)}
+                            sx={{ "&:hover": { color: "error.main" } }}
+                          >
+                            <DeleteOutlineRounded />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
+                    )}
+                  </Stack>
+                </Card>
+              ))}
+            </List>
           )}
         </Stack>
       </Container>
