@@ -4,7 +4,7 @@ import SharingDialog from "./SharingDialog";
 import WorkbookTitle from "./WorkbookTitle";
 import { useWorkbookCreation } from "./useWorkbookCreation";
 import type { FileAction } from "./openCalcFile";
-import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
+import ShareOutlined from "@mui/icons-material/ShareOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import KeyboardArrowDownRounded from "@mui/icons-material/KeyboardArrowDownRounded";
 import { usePendingEdits } from "./usePendingEdits";
@@ -210,7 +210,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
                   aria-label={t("docs.share")}
                   onClick={() => setSharing(true)}
                 >
-                  <PersonAddAltOutlined fontSize="small" />
+                  <ShareOutlined fontSize="small" />
                 </IconButton>
               </Tooltip>
             )}

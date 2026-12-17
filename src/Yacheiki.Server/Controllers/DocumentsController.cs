@@ -34,6 +34,11 @@ namespace Yacheiki.Server.Controllers
         public async Task<IActionResult> RenameAsync(Guid id, DocumentInput input, CancellationToken ct)
             => await mediator.Send(new RenameDocument(UserId, id, input.Title), ct) ? NoContent() : NotFound();
 
+        [HttpDelete("{id:guid}")]
+        [TypeFilter<DocumentConflictFilter>]
+        public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken ct)
+            => await mediator.Send(new DeleteDocument(UserId, id), ct) ? NoContent() : NotFound();
+
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> ReadAsync(Guid id, [Range(0, long.MaxValue)] long? after, CancellationToken ct)
         {

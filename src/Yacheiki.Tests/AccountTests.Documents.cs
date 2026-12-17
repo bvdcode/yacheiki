@@ -137,6 +137,41 @@ namespace Yacheiki.Tests
         }
 
         [Test]
+        public async Task OnlyOwnerCanDeleteSharedWorkbookWithHistory()
+        {
+            await using YacheikiFactory factory = new();
+            using HttpClient owner = factory.CreateBrowser();
+            using HttpClient peer = factory.CreateBrowser();
+            (JsonElement session, string path) = await CreateDocumentAsync(owner);
+            var credentials = new { username = "editor", password = Password };
+            using HttpResponseMessage add = await SendAsync(owner, session, HttpMethod.Post, "/api/admin/users", credentials);
+            add.EnsureSuccessStatusCode();
+            using HttpResponseMessage login = await SendAsync(peer, await SessionAsync(peer), HttpMethod.Post, "/api/auth/login", credentials);
+            login.EnsureSuccessStatusCode();
+            JsonElement editor = await SessionAsync(peer);
+            using HttpResponseMessage share = await SendAsync(owner, session, HttpMethod.Put,
+                $"{path}/members", new { credentials.username, canEdit = true });
+            share.EnsureSuccessStatusCode();
+            using HttpResponseMessage edit = await SendAsync(peer, editor, HttpMethod.Post, $"{path}/batches", Edit(Guid.NewGuid(), 0, 1));
+            edit.EnsureSuccessStatusCode();
+
+            using HttpResponseMessage denied = await SendAsync(peer, editor, HttpMethod.Delete, path);
+            Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            using HttpResponseMessage unverified = await owner.DeleteAsync(path);
+            Assert.That(unverified.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That((await peer.GetFromJsonAsync<DocumentState>(path))!.Batches, Has.Length.EqualTo(1));
+
+            using HttpResponseMessage deleted = await SendAsync(owner, session, HttpMethod.Delete, path);
+            Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            using HttpResponseMessage repeated = await SendAsync(owner, session, HttpMethod.Delete, path);
+            Assert.That(repeated.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            using HttpResponseMessage lateEdit = await SendAsync(peer, editor, HttpMethod.Post, $"{path}/batches", Edit(Guid.NewGuid(), 1, 2));
+            Assert.That(lateEdit.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(await owner.GetFromJsonAsync<JsonElement[]>("/api/documents"), Is.Empty);
+            Assert.That(await peer.GetFromJsonAsync<JsonElement[]>("/api/documents"), Is.Empty);
+        }
+
+        [Test]
         public async Task OnlyOwnerManagesAccessAndEveryWriteRechecksCurrentPermission()
         {
             await using YacheikiFactory factory = new();

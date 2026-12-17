@@ -17,8 +17,7 @@ namespace Yacheiki.Server.Handlers.Documents
     {
         public async Task<bool> Handle(ChangeAccess request, CancellationToken ct)
         {
-            long? revision = await db.Documents.Where(d => d.Id == request.Id && d.OwnerId == request.UserId)
-                .Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
+            long? revision = await db.OwnedRevisionAsync(request.Id, request.UserId, ct);
             if (revision is null)
             {
                 return false;

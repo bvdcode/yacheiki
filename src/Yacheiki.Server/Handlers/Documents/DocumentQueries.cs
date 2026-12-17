@@ -8,6 +8,10 @@ namespace Yacheiki.Server.Handlers.Documents
 {
     internal static class DocumentQueries
     {
+        public static Task<long?> OwnedRevisionAsync(this YacheikiDbContext db, Guid id, Guid ownerId, CancellationToken ct)
+            => db.Documents.Where(d => d.Id == id && d.OwnerId == ownerId)
+                .Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
+
         public static IQueryable<Document> ForUser(this IQueryable<Document> documents, Guid userId, bool write = false)
             => documents.Where(d => d.OwnerId == userId || d.Members.Any(m => m.UserId == userId && (!write || m.CanEdit)));
 

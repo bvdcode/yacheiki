@@ -12,6 +12,9 @@ namespace Yacheiki.Server.Database
     [Index(nameof(DocumentId), nameof(AuthorId), nameof(ClientId), nameof(Sequence), IsUnique = true)]
     public class DocumentBatch : BaseEntity<Guid>
     {
+        public DocumentBatch() { }
+        internal DocumentBatch(Guid id) => Id = id;
+
         public Guid DocumentId { get; set; }
         [ForeignKey(nameof(DocumentId)), DeleteBehavior(DeleteBehavior.Restrict)]
         public Document Document { get; set; } = null!;

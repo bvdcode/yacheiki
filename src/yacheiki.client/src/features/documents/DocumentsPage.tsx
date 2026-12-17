@@ -4,15 +4,22 @@ import WorkbookTitle from "./WorkbookTitle";
 import SharingDialog from "./SharingDialog";
 import AddRounded from "@mui/icons-material/AddRounded";
 import GridOnRounded from "@mui/icons-material/GridOnRounded";
-import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
+import ShareOutlined from "@mui/icons-material/ShareOutlined";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import {
   Alert,
   Avatar,
   Box,
+  Button,
   Chip,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Fab,
   IconButton,
   InputAdornment,
@@ -27,8 +34,7 @@ import {
   useMediaQuery,
   type Theme,
 } from "@mui/material";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "react-router-dom";
@@ -36,24 +42,22 @@ import type { AccountPage } from "../accounts/AccountPageLayout";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import usePageTitle from "../../shared/usePageTitle";
-import { documentsKey, path, read, type Workbook } from "./documentsApi";
-import { subscribe } from "./live";
+import type { Workbook } from "./documentsApi";
+import { useWorkbookCatalog } from "./useWorkbookCatalog";
+import { useWorkbookSearch } from "./useWorkbookSearch";
 
 export default function DocumentsPage({ session, user }: AccountPage) {
   const { t, i18n } = useTranslation();
   usePageTitle(t("docs.title"));
-  const query = useQueryClient();
   const actions = useContext(AccountToolbarContext)?.actions;
   const atHome = !!useMatch("/");
   const token = session.requestToken;
   const compact = useMediaQuery((theme: Theme) => theme.breakpoints.down("sm"));
-  const [search, setSearch] = useState("");
-  const searchInput = useRef<HTMLInputElement>(null);
   const [sharing, setSharing] = useState<Workbook | null>(null);
-  const docs = useQuery({
-    queryKey: [...documentsKey, user.id],
-    queryFn: ({ signal }) => read<Workbook[]>(path, signal),
-  });
+  const { docs, deletion, setDeleteId, deleteTarget } = useWorkbookCatalog(
+    user.id,
+    token,
+  );
   const creation = useWorkbookCreation(token, docs.data);
   const resetCreation = creation.reset;
   useEffect(() => {
@@ -62,61 +66,9 @@ export default function DocumentsPage({ session, user }: AccountPage) {
     }
   }, [atHome, resetCreation]);
 
-  useEffect(() => {
-    if (!atHome) {
-      return;
-    }
-    function focusSearch(event: KeyboardEvent) {
-      const input = searchInput.current;
-      if (
-        !input ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.ctrlKey === event.metaKey ||
-        event.altKey ||
-        event.shiftKey ||
-        (event.key.toLowerCase() !== "f" && event.code !== "KeyF") ||
-        input.closest('[aria-hidden="true"], [inert]')
-      ) {
-        return;
-      }
-      event.preventDefault();
-      input.focus();
-      input.select();
-    }
-    window.addEventListener("keydown", focusSearch);
-    return () => window.removeEventListener("keydown", focusSearch);
-  }, [atHome]);
-
-  useEffect(
-    () =>
-      subscribe(
-        () => void query.invalidateQueries({ queryKey: documentsKey }),
-        (id, revision, modified) => {
-          query.setQueryData<Workbook[]>(
-            [...documentsKey, user.id],
-            (items) => {
-              const current = items?.find((item) => item.id === id);
-              if (!items || !current || current.revision >= revision) {
-                return items;
-              }
-              return items
-                .map((item) =>
-                  item.id === id ? { ...item, modified, revision } : item,
-                )
-                .sort(
-                  (a, b) => Date.parse(b.modified) - Date.parse(a.modified),
-                );
-            },
-          );
-        },
-      ),
-    [query, user.id],
-  );
-  const rows = creation.catalog?.filter((d) =>
-    [d.title, d.owner].some((s) =>
-      s.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-    ),
+  const { rows, search, setSearch, searchInput } = useWorkbookSearch(
+    creation.catalog,
+    atHome,
   );
   const date = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: "medium",
@@ -198,7 +150,7 @@ export default function DocumentsPage({ session, user }: AccountPage) {
                         pr: 1,
                         py: 1.6,
                         gap: 1.5,
-                        "&:has(a:hover)": { bgcolor: "action.hover" },
+                        "&:hover:has(a)": { bgcolor: "action.hover" },
                         "&:has(a:focus-visible)": { bgcolor: "action.focus" },
                         "& a": { color: "inherit", textDecoration: "none" },
                         "& a::before": {
@@ -235,16 +187,42 @@ export default function DocumentsPage({ session, user }: AccountPage) {
                         />
                       )}
                       {d.isOwner && (
-                        <Tooltip title={t("docs.share")}>
-                          <IconButton
-                            aria-label={t("docs.share")}
-                            onClick={() => {
-                              setSharing(d);
-                            }}
-                          >
-                            <PersonAddAltOutlined />
-                          </IconButton>
-                        </Tooltip>
+                        <Stack
+                          direction="row"
+                          sx={{
+                            position: "relative",
+                            opacity: 0,
+                            transition: (theme) =>
+                              theme.transitions.create("opacity", {
+                                duration: theme.transitions.duration.shorter,
+                              }),
+                            "li:hover &, li:has(:focus-visible) &": {
+                              opacity: 1,
+                            },
+                            "@media (hover: none)": { opacity: 1 },
+                            "@media (prefers-reduced-motion: reduce)": {
+                              transition: "none",
+                            },
+                          }}
+                        >
+                          <Tooltip title={t("docs.share")}>
+                            <IconButton
+                              aria-label={t("docs.share")}
+                              onClick={() => setSharing(d)}
+                            >
+                              <ShareOutlined />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t("docs.delete")}>
+                            <IconButton
+                              aria-label={t("docs.delete")}
+                              onClick={() => setDeleteId(d.id)}
+                              sx={{ "&:hover": { color: "error.main" } }}
+                            >
+                              <DeleteOutlineRounded />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
                       )}
                     </ListItem>
                   ))}
@@ -275,6 +253,47 @@ export default function DocumentsPage({ session, user }: AccountPage) {
           token={token}
           close={() => setSharing(null)}
         />
+      )}
+      {deleteTarget && (
+        <Dialog
+          open
+          role="alertdialog"
+          maxWidth="xs"
+          fullWidth
+          aria-describedby="delete-workbook-name"
+          onClose={() => {
+            if (!deletion.isPending) {
+              setDeleteId(undefined);
+            }
+          }}
+        >
+          <DialogTitle>{t("docs.confirmDelete")}</DialogTitle>
+          <DialogContent>
+            <DialogContentText
+              id="delete-workbook-name"
+              sx={{ overflowWrap: "anywhere" }}
+            >
+              {deleteTarget.title}
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              autoFocus
+              disabled={deletion.isPending}
+              onClick={() => setDeleteId(undefined)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              color="error"
+              variant="contained"
+              loading={deletion.isPending}
+              onClick={() => deletion.mutate(deleteTarget.id)}
+            >
+              {t("docs.delete")}
+            </Button>
+          </DialogActions>
+        </Dialog>
       )}
     </Box>
   );

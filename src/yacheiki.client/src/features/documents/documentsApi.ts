@@ -32,7 +32,7 @@ export async function read<T>(url: string, signal?: AbortSignal): Promise<T> {
 export function write(
   url: string,
   token: string,
-  body: object,
+  body: object | undefined,
   method = "POST",
   signal?: AbortSignal,
 ) {

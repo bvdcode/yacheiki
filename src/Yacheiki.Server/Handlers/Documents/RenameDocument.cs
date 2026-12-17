@@ -3,7 +3,6 @@
 
 using EasyExtensions.Mediator;
 using EasyExtensions.Mediator.Contracts;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.SignalR;
 using Yacheiki.Server.Hubs;
 
@@ -17,8 +16,7 @@ namespace Yacheiki.Server.Handlers.Documents
         public async Task<bool> Handle(RenameDocument request, CancellationToken ct)
         {
             string title = request.Title.Trim();
-            long? revision = await db.Documents.Where(d => d.Id == request.Id && d.OwnerId == request.UserId)
-                .Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
+            long? revision = await db.OwnedRevisionAsync(request.Id, request.UserId, ct);
             if (revision is null)
             {
                 return false;
