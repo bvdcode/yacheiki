@@ -83,9 +83,8 @@ export default function SignInForm({ session }: { session: SessionStatus }) {
             autoComplete={setupRequired ? "new-password" : "current-password"}
             disabled={busy}
             slotProps={{
-              htmlInput: { maxLength: 128, minLength: setupRequired ? 12 : 1 },
+              htmlInput: { maxLength: 128 },
             }}
-            helperText={setupRequired ? t("auth.passwordHint") : undefined}
             required
             fullWidth
           />

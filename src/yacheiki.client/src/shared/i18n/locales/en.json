@@ -34,7 +34,6 @@
     "loginTitle": "Sign in",
     "username": "Username",
     "password": "Password",
-    "passwordHint": "Use at least 12 characters.",
     "setupAction": "Create account",
     "loginAction": "Sign in",
     "setupError": "Could not create the account. Check the username and password.",

@@ -157,8 +157,7 @@ export default function AdminPage({ requestToken }: { requestToken: string }) {
             name="password"
             label={t("auth.password")}
             autoComplete="new-password"
-            helperText={t("auth.passwordHint")}
-            slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }}
+            slotProps={{ htmlInput: { maxLength: 128 } }}
             fullWidth
           />
           <Button

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
+using NUnit.Framework;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -10,6 +12,32 @@ namespace Yacheiki.Tests
     {
         private static readonly string Password = Guid.NewGuid().ToString();
         private const string Callback = "https://yacheiki.test/api/auth/openid/callback";
+
+        [Test]
+        public async Task LocalPasswordsCanBeShortButCannotBeBlank()
+        {
+            await using YacheikiFactory factory = new();
+            using HttpClient browser = factory.CreateBrowser();
+            JsonElement initial = await SessionAsync(browser);
+            const string username = "owner";
+            string password = Password[..5];
+            using HttpResponseMessage empty = await SendAsync(browser, initial, HttpMethod.Post,
+                "/api/auth/setup", new { username, password = " " });
+            Assert.That(empty.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            using HttpResponseMessage setup = await SendAsync(browser, initial, HttpMethod.Post,
+                "/api/auth/setup", new { username, password });
+            setup.EnsureSuccessStatusCode();
+
+            string newPassword = Password[..6];
+            using HttpResponseMessage change = await SendAsync(browser, await SessionAsync(browser), HttpMethod.Put,
+                "/api/auth/password", new { currentPassword = password, newPassword });
+            change.EnsureSuccessStatusCode();
+
+            using HttpClient other = factory.CreateBrowser();
+            using HttpResponseMessage login = await SendAsync(other, await SessionAsync(other), HttpMethod.Post,
+                "/api/auth/login", new { username, password = newPassword });
+            login.EnsureSuccessStatusCode();
+        }
 
         private static Task<JsonElement> SessionAsync(HttpClient browser)
         {

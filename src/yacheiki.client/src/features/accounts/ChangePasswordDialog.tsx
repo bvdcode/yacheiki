@@ -55,7 +55,7 @@ export default function ChangePasswordDialog({
           event.preventDefault();
           if (
             currentPassword &&
-            newPassword.length >= 12 &&
+            newPassword.trim().length > 0 &&
             newPassword === confirmation &&
             !save.isPending
           ) {
@@ -91,8 +91,7 @@ export default function ChangePasswordDialog({
               label={t("security.newPassword")}
               value={newPassword}
               disabled={save.isPending}
-              helperText={t("auth.passwordHint")}
-              slotProps={{ htmlInput: { minLength: 12, maxLength: 128 } }}
+              slotProps={{ htmlInput: { maxLength: 128 } }}
               onChange={(event) => setNewPassword(event.target.value)}
             />
             <TextField
@@ -118,7 +117,7 @@ export default function ChangePasswordDialog({
             loading={save.isPending}
             disabled={
               !currentPassword ||
-              newPassword.length < 12 ||
+              !newPassword.trim() ||
               newPassword !== confirmation
             }
           >
