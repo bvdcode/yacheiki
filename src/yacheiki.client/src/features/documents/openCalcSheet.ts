@@ -1,4 +1,5 @@
 import type { Editor } from "./openCalc";
+import { localizeHeader, localizeRibbon } from "./openCalcRibbon";
 import russian from "./openCalc.ru.json";
 import chrome from "./openCalcSheet.css?inline";
 
@@ -25,9 +26,16 @@ function slot(name: string) {
   return element;
 }
 
-export async function mountSheet(host: HTMLElement, signal: AbortSignal) {
+export async function mountSheet(
+  host: HTMLElement,
+  signal: AbortSignal,
+  language: string,
+) {
   const url = "/opencalc/embed.js";
   await import(/* @vite-ignore */ url);
+  if (language === "ru") {
+    await localizeRibbon();
+  }
   signal.throwIfAborted();
   const sheet = document.createElement("opencalc-sheet");
   sheet.chrome({ header: true });
@@ -51,8 +59,12 @@ export async function mountSheet(host: HTMLElement, signal: AbortSignal) {
   identity.after(slot("title"));
   actions.prepend(slot("actions"));
   actions.append(slot("account"));
+  root.querySelector("#zoom-widget")?.before(slot("status"));
   editor.setCapabilities({ chrome: "web", canSaveAs: false });
   editor.setMessages("ru", russian);
+  if (language === "ru") {
+    localizeHeader(root);
+  }
   const observer = new ResizeObserver(() => editor.relayout());
   observer.observe(host);
   signal.addEventListener("abort", () => observer.disconnect(), { once: true });

@@ -8,14 +8,32 @@
   margin-inline-start: auto;
 }
 
+.rb-group:has(.rb-launch) .rb-cap {
+  padding-inline: 10px;
+}
+
+.zoom-widget {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 600px) {
   .oc-chrome-ribbon .app-header {
     padding-inline: 6px;
   }
 
-  .oc-chrome-ribbon .app-header .header-right,
+  .oc-chrome-ribbon .app-header .header-right {
+    gap: 0;
+  }
+
   .rb-qat {
     margin-left: 0;
     gap: 0;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 950px) {
+  .oc-chrome-ribbon .rb-tab,
+  .oc-chrome-ribbon .rb-file {
+    padding-inline: 5px;
   }
 }

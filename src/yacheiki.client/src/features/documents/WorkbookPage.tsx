@@ -11,6 +11,7 @@ import {
   Stack,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 import { useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -31,6 +32,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const [sheet, setElement] =
     useState<HTMLElementTagNameMap["opencalc-sheet"]>();
   const { mode } = useColorScheme();
+  const compact = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const { t, i18n } = useTranslation();
   const [editor, setEditor] = useState<Editor>();
   const [document, setDocument] = useState<Workbook>();
@@ -44,7 +46,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
       return;
     }
     const controller = new AbortController();
-    void mountSheet(host, controller.signal)
+    void mountSheet(host, controller.signal, i18n.language)
       .then(({ sheet, editor }) => {
         if (!controller.signal.aborted) {
           setElement(sheet);
@@ -59,7 +61,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     return () => {
       controller.abort();
     };
-  }, [host]);
+  }, [host, i18n]);
 
   const visible = !!document && state !== "denied";
   useEffect(() => {
@@ -91,6 +93,19 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const failed = state === "error" || state === "denied";
   const label =
     document && !document.canEdit ? t("docs.read") : t("docs." + state);
+  const status = (
+    <Typography
+      slot="status"
+      variant="caption"
+      color="text.secondary"
+      noWrap
+      role="status"
+      sx={{ flexShrink: 0 }}
+    >
+      {label}
+    </Typography>
+  );
+
   return (
     <>
       {sheet &&
@@ -107,16 +122,9 @@ export default function WorkbookPage({ session, user }: AccountPage) {
               <Typography noWrap variant="body2" sx={{ fontWeight: 600 }}>
                 {document.title}
               </Typography>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                noWrap
-                role="status"
-                sx={{ flexShrink: 0, display: { xs: "none", sm: "block" } }}
-              >
-                {label}
-              </Typography>
+              {!compact && status}
             </Stack>
+            {compact && status}
             <Tooltip title={t("docs.download")}>
               <IconButton
                 slot="download"
