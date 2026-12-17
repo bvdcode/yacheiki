@@ -25,12 +25,14 @@ export default function AccountPageLayout({
   children: ReactNode;
 }) {
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
+  const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const expanded = !!catalog;
   const atHome = !!useMatch("/");
   const [visitedHome, setVisitedHome] = useState(atHome);
   if (atHome && !visitedHome) {
     setVisitedHome(true);
   }
+  const showingCatalog = visitedHome && !sheet;
   const [guard, setGuard] = useState<{ confirm: () => boolean } | null>(null);
   return (
     <Stack sx={{ position: "fixed", inset: 0 }}>
@@ -39,6 +41,7 @@ export default function AccountPageLayout({
         user={user}
         onLogout={onLogout}
         confirmLogout={() => guard?.confirm() ?? true}
+        actionsRef={showingCatalog ? setActions : undefined}
         sheet={sheet}
       />
       <Container
@@ -68,8 +71,8 @@ export default function AccountPageLayout({
             {notice}
           </Box>
         )}
-        <AccountToolbarContext value={{ setSheet, setGuard }}>
-          {visitedHome && !sheet && catalog}
+        <AccountToolbarContext value={{ actions, setSheet, setGuard }}>
+          {showingCatalog && catalog}
           {children}
         </AccountToolbarContext>
       </Container>

@@ -16,7 +16,7 @@ import {
   useTheme,
 } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -35,6 +35,7 @@ type Props = {
   user: SessionUser;
   onLogout: () => void;
   confirmLogout: () => boolean;
+  actionsRef?: Ref<HTMLDivElement>;
   sheet: HTMLElement | null;
 };
 
@@ -43,6 +44,7 @@ export default function AccountHeader({
   user,
   onLogout,
   confirmLogout,
+  actionsRef,
   sheet,
 }: Props) {
   const { t } = useTranslation();
@@ -99,6 +101,10 @@ export default function AccountHeader({
       >
         <Brand iconOnly={!!sheet} />
       </Box>
+
+      {actionsRef && (
+        <Box ref={actionsRef} sx={{ display: "flex", ml: "auto", mr: 1 }} />
+      )}
 
       <IconButton
         slot="account"

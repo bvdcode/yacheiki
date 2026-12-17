@@ -23,6 +23,7 @@ export type DocumentState = {
   batches: Batch[];
 };
 
+export const titleMaxLength = 200;
 export const documentsKey = ["documents"];
 export const path = "/api/documents";
 export async function read<T>(url: string, signal?: AbortSignal): Promise<T> {

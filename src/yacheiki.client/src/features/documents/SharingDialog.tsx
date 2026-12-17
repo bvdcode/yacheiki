@@ -55,12 +55,27 @@ export default function SharingDialog({
   });
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={close}>
-      <DialogTitle>{t("docs.share")}</DialogTitle>
+      <DialogTitle
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {t("docs.shareTitle")}
+        <Divider component="span" orientation="vertical" flexItem />
+        <Typography
+          component="span"
+          variant="inherit"
+          noWrap
+          title={sharing.title}
+        >
+          {sharing.title}
+        </Typography>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography noWrap sx={{ fontWeight: 700 }}>
-            {sharing.title}
-          </Typography>
           <Stack
             component="form"
             direction={{ xs: "column", sm: "row" }}

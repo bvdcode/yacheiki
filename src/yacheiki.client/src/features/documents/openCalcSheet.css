@@ -80,7 +80,12 @@ slot[name="show-ribbon"] {
   }
 
   .rb-search {
-    flex: 0 0 15%;
+    flex: 0 0 max(15%, 13rem);
+  }
+
+  .rb-search-input::placeholder {
+    color: var(--mui-palette-text-secondary);
+    opacity: 1;
   }
 }
 
@@ -92,29 +97,36 @@ slot[name="show-ribbon"] {
   .rb-search {
     position: relative;
     flex-basis: 32px;
-    justify-content: center;
     padding: 0;
+    transition: flex-basis 220ms ease-in-out;
+  }
+
+  .rb-search:is(:focus-within, [aria-expanded="true"]) {
+    flex-basis: 15rem;
+  }
+
+  .rb-search .rb-ico {
+    position: absolute;
+    inset-inline-end: 7px;
+    pointer-events: none;
   }
 
   .rb-search-input {
-    position: absolute;
-    inset-inline-end: 0;
+    box-sizing: border-box;
     height: 100%;
-    width: 100%;
     padding: 0;
+    padding-inline-end: 30px;
     cursor: pointer;
     opacity: 0;
+    transition:
+      opacity 150ms ease,
+      padding-inline-start 220ms ease-in-out;
   }
 
-  .rb-search-input:focus {
-    z-index: 1;
+  .rb-search:is(:focus-within, [aria-expanded="true"]) .rb-search-input {
     opacity: 1;
     cursor: text;
-    width: 15rem;
-    background: var(--oc-background-color);
-    border-radius: inherit;
-    padding-inline: 10px;
-    outline: 1px solid var(--oc-accent-color);
+    padding-inline-start: 10px;
   }
 }
 

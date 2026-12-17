@@ -1,8 +1,8 @@
 import { useColorScheme } from "@mui/material/styles";
 import { mountSheet } from "./openCalcSheet";
 import SharingDialog from "./SharingDialog";
-import TitleDialog from "./TitleDialog";
-import { useWorkbookImport } from "./useWorkbookImport";
+import WorkbookTitle from "./WorkbookTitle";
+import { useWorkbookCreation } from "./useWorkbookCreation";
 import type { FileAction } from "./openCalcFile";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
@@ -12,11 +12,9 @@ import { historyShortcut } from "./workbookHistory";
 import {
   Alert,
   Box,
-  CircularProgress,
   IconButton,
   Menu,
   MenuItem,
-  Stack,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -55,8 +53,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const [state, setState] = useState<SyncState>("loading");
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const upload = useWorkbookImport(token);
+  const creation = useWorkbookCreation(token);
   const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
   usePendingEdits(editor, state);
   usePageTitle(document?.title);
@@ -66,10 +63,10 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     }
     switch (id) {
       case "workbook.new":
-        setCreating(true);
+        creation.create();
         break;
       case "workbook.open":
-        upload.open();
+        creation.open();
         break;
       case "workbook.download":
         exportWorkbook(editor.wasmApi(), document.title);
@@ -143,32 +140,14 @@ export default function WorkbookPage({ session, user }: AccountPage) {
         document &&
         createPortal(
           <>
-            <Stack
-              slot="title"
-              direction="row"
-              spacing={0.5}
-              sx={{ alignItems: "center", minWidth: 0, px: 0.5 }}
-            >
-              <Typography
-                variant="body2"
-                noWrap
-                title={document.title}
-                sx={{ fontWeight: 600 }}
-              >
-                {document.title}
-              </Typography>
-              {document.canEdit && (
-                <Box sx={{ display: "flex", width: 16, flexShrink: 0 }}>
-                  {state === "saving" && (
-                    <CircularProgress
-                      size={16}
-                      disableShrink
-                      aria-label={t("docs.saving")}
-                    />
-                  )}
-                </Box>
-              )}
-            </Stack>
+            <WorkbookTitle
+              workbook={document}
+              token={token}
+              saving={state === "saving"}
+              onRenamed={(title) =>
+                setDocument((current) => current && { ...current, title })
+              }
+            />
             <IconButton
               slot="more-tabs"
               size="small"
@@ -238,18 +217,11 @@ export default function WorkbookPage({ session, user }: AccountPage) {
           </>,
           sheet,
         )}
-      <input {...upload.input} />
-      {upload.error && (
-        <Alert severity="error" onClose={upload.reset}>
-          {t("docs.importError")}
+      <input {...creation.input} />
+      {creation.errorKey && (
+        <Alert severity="error" onClose={creation.reset}>
+          {t(creation.errorKey)}
         </Alert>
-      )}
-      {creating && visible && (
-        <TitleDialog
-          editing="new"
-          token={token}
-          close={() => setCreating(false)}
-        />
       )}
       {sharing && visible && document && (
         <SharingDialog
