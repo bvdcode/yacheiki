@@ -1,5 +1,23 @@
-# yacheiki
-A modern, open-source, self-hosted alternative to any sheets. Powered by WASM and .NET, designed for real-time collaboration and native OIDC. No paywalls. No vendor lock-in.
+# Yacheiki
+
+Self-hosted spreadsheets with real-time editing, XLSX import and export, and OpenID Connect. One container serves the .NET API and web app, including the OpenCalc editor, WASM engine and fonts. PostgreSQL stores accounts, documents and edits.
+
+## Docker
+
+Create an empty PostgreSQL database and grant the application user permission to run migrations in it. Supply the password through the environment. Use the [Docker Hub image](https://hub.docker.com/r/bvdcode/yacheiki) or build it from the repository root with `docker build -f src/Yacheiki.Server/Dockerfile -t bvdcode/yacheiki:latest src`.
+
+```sh
+export YACHEIKI_PG_HOST='<postgres host>'
+export YACHEIKI_PG_DATABASE=yacheiki
+export YACHEIKI_PG_USERNAME=yacheiki
+read -rs -p 'PostgreSQL password ' YACHEIKI_PG_PASSWORD
+export YACHEIKI_PG_PASSWORD
+docker run -d --name yacheiki --restart unless-stopped -p 127.0.0.1:8080:8080 \
+  -e YACHEIKI_PG_HOST -e YACHEIKI_PG_DATABASE -e YACHEIKI_PG_USERNAME \
+  -e YACHEIKI_PG_PASSWORD bvdcode/yacheiki:latest
+```
+
+Open [localhost:8080](http://localhost:8080) and create the first administrator before exposing the service. Check `/health` for readiness. For another database port, set `YACHEIKI_PG_PORT` and pass it to the container. Behind an HTTPS reverse proxy, enable WebSockets for `/api/documents/live` and configure the proxy IP or network in Administration.
 
 ## Run locally
 

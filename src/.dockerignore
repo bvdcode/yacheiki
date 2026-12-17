@@ -1,0 +1,16 @@
+**
+!Directory.Build.props
+!Yacheiki.Server/
+!Yacheiki.Server/**
+!yacheiki.client/
+!yacheiki.client/**
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/coverage
+**/.vs
+**/.env
+**/.env.*
+Yacheiki.Server/data
+yacheiki.client/public/opencalc
