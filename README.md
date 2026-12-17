@@ -45,6 +45,8 @@ Each workbook has an ordered PostgreSQL journal. A client submits a batch with t
 
 The owner can share a workbook by username for viewing or editing. Import and export of XLSX files run in the browser. The owner's browser periodically writes a snapshot after 50 revisions. The journal is retained. Snapshot size is limited to 16 MiB and batch requests to 4 MiB. Keep the tab open until changes have been saved. Unsynced edits only live in that tab.
 
+The workbook header shows other participants. Select an avatar to jump to that person's sheet and highlighted range. Viewers can participate too. Each account has one color per open workbook. When multiple tabs are open, the most recent selection is shown. SignalR shares the sheet and range without sending draft text. Presence stays in memory and is restored on reconnect.
+
 Run a single application instance for live updates. Notifications use the in-process SignalR hub. The server validates the batch envelope, while spreadsheet operations and formula evaluation are handled by the pinned client engine.
 
 ## Checks

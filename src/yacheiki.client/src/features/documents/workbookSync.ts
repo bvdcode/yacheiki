@@ -9,6 +9,7 @@ import {
 import { decode, encode, type Editor } from "./openCalc";
 import { RevisionQueue } from "./revisionQueue";
 import { subscribe } from "./live";
+import type { WorkbookPresence } from "./workbookPresence";
 
 export type SyncState =
   "loading" | "saving" | "saved" | "offline" | "error" | "denied";
@@ -22,6 +23,7 @@ export function synchronize(
   token: string,
   onState: (state: SyncState) => void,
   onDocument: (document: Workbook) => void,
+  presence?: WorkbookPresence,
 ) {
   const engine = editor.wasmApi();
   const url = path + "/" + id;
@@ -93,6 +95,7 @@ export function synchronize(
       editable: document.canEdit,
     });
     onDocument(document);
+    presence?.loaded();
     if (reset) {
       restoring = false;
     }
@@ -215,6 +218,8 @@ export function synchronize(
         retryAt = Date.now() + retryDelay;
       } else {
         stopped = true;
+        window.clearInterval(timer);
+        disconnect();
         editor.setReadOnly(true);
         status(
           error instanceof ApiError &&
@@ -241,6 +246,7 @@ export function synchronize(
         void tick();
       }
     },
+    presence,
   );
   const timer = window.setInterval(() => void tick(), editDelay);
   void tick();

@@ -1,5 +1,25 @@
-import { createTheme, type ThemeOptions } from "@mui/material/styles";
+import {
+  createTheme,
+  getLuminance,
+  hslToRgb,
+  type ThemeOptions,
+} from "@mui/material/styles";
 import { brandColors } from "./brandColors";
+
+// OpenCalc uses white lettering on cursor labels in both color schemes.
+export function participantColor(hue: number) {
+  let low = 0;
+  let high = 100;
+  while (high - low > 0.25) {
+    const mid = (low + high) / 2;
+    if (getLuminance(`hsl(${hue}, 70%, ${mid}%)`) > 0.18) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+  return hslToRgb(`hsl(${hue}, 70%, ${low}%)`);
+}
 
 type BrandPalette = {
   main: string;

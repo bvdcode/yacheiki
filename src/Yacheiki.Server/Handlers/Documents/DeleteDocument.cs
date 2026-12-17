@@ -12,7 +12,7 @@ namespace Yacheiki.Server.Handlers.Documents
 {
     internal record DeleteDocument(Guid UserId, Guid Id) : IRequest<bool>;
 
-    internal class DeleteDocumentHandler(YacheikiDbContext db, IHubContext<DocumentHub, IDocumentClient> hub)
+    internal class DeleteDocumentHandler(YacheikiDbContext db, IHubContext<DocumentHub, IDocumentClient> hub, DocumentPresence presence)
         : IRequestHandler<DeleteDocument, bool>
     {
         public async Task<bool> Handle(DeleteDocument request, CancellationToken ct)
@@ -38,6 +38,7 @@ namespace Yacheiki.Server.Handlers.Documents
             db.Documents.Remove(document);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+            presence.Close(request.Id);
             await hub.Clients.Users(audience).CatalogChanged(request.Id);
             return true;
         }

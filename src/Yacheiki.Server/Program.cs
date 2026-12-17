@@ -16,6 +16,7 @@ namespace Yacheiki.Server
             builder.Services.AddHealthChecks();
             builder.Services.AddMediator();
             builder.Services.AddSignalR();
+            builder.Services.AddSingleton<DocumentPresence>();
             builder.Services.AddClientAddressForwarding();
 
             WebApplication app = builder.Build();

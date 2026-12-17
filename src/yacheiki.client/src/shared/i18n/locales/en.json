@@ -339,6 +339,8 @@
     "rename": "Rename",
     "renameError": "Unable to rename the spreadsheet.",
     "share": "Share",
+    "jumpTo": "Go to {{name}}’s selection",
+    "participants": "Other participants",
     "shareTitle": "Share",
     "delete": "Delete",
     "confirmDelete": "Permanently delete this spreadsheet?",

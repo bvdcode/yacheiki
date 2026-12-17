@@ -3,25 +3,23 @@
 
 using EasyExtensions.Mediator;
 using EasyExtensions.Mediator.Contracts;
+using Microsoft.EntityFrameworkCore;
 using System.Net;
+using Yacheiki.Server.Hubs;
 
 namespace Yacheiki.Server.Handlers.Auth
 {
     internal record StartAccountSession(Guid UserId, SignInMethod Method, IPAddress? Address, string UserAgent,
         DateTime ExpiresAt, Guid? PreviousSessionId) : IRequest<Guid>;
 
-    internal class StartAccountSessionHandler(YacheikiDbContext db) : IRequestHandler<StartAccountSession, Guid>
+    internal class StartAccountSessionHandler(YacheikiDbContext db, DocumentPresence presence) : IRequestHandler<StartAccountSession, Guid>
     {
         public async Task<Guid> Handle(StartAccountSession request, CancellationToken ct)
         {
-            if (request.PreviousSessionId is Guid previousId)
-            {
-                AccountSession? previous = await db.AccountSessions.FindAsync([previousId], ct);
-                if (previous?.UserId == request.UserId)
-                {
-                    previous.End(DateTime.UtcNow);
-                }
-            }
+            AccountSession? previous = request.PreviousSessionId is Guid previousId
+                ? await db.AccountSessions.SingleOrDefaultAsync(s => s.Id == previousId && s.UserId == request.UserId, ct)
+                : null;
+            previous?.End(DateTime.UtcNow);
             AccountSession session = new()
             {
                 UserId = request.UserId,
@@ -33,6 +31,10 @@ namespace Yacheiki.Server.Handlers.Auth
             };
             db.AccountSessions.Add(session);
             await db.SaveChangesAsync(ct);
+            if (previous is not null)
+            {
+                await presence.EndSessionAsync(previous.Id);
+            }
             return session.Id;
         }
     }

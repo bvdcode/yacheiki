@@ -2,17 +2,20 @@ import openCalc from "../../../opencalc.json";
 import type { UserPreferences } from "../accounts/userPreferences";
 import { listenForFileActions, type FileAction } from "./openCalcFile";
 import { type Editor, openCalcUrl } from "./openCalc";
+import type { PresenceEditor } from "./workbookPresence";
 import { dockRibbon, localizeHeader, prepareRibbon } from "./openCalcRibbon";
 import russian from "./openCalc.ru.json";
 import chrome from "./openCalcSheet.css?inline";
 
 interface Sheet extends HTMLElement {
   ready: Promise<
-    Editor & {
-      endEdit(refocus: boolean): void;
-      setCapabilities(options: { chrome: "web"; canSaveAs: boolean }): void;
-      relayout(): void;
-    }
+    Editor &
+      PresenceEditor & {
+        sheetViews: { clear(): void };
+        endEdit(refocus: boolean): void;
+        setCapabilities(options: { chrome: "web"; canSaveAs: boolean }): void;
+        relayout(): void;
+      }
   >;
   chrome(options: { header: boolean }): void;
   commands(rules: { hidden: string[] }): Promise<this>;
@@ -20,11 +23,7 @@ interface Sheet extends HTMLElement {
 }
 
 interface Ribbon {
-  start(options: {
-    root: ShadowRoot;
-    host: Element;
-    editor: Editor;
-  }): Promise<{
+  start(options: { root: ShadowRoot; host: Element; editor: Editor }): Promise<{
     setLabels(value: UserPreferences["ribbonLabels"]): void;
     _toggleDisplay(): void;
   }>;
@@ -125,6 +124,7 @@ export async function mountSheet(
       undock();
       ribbon.stop(root);
       editor.endEdit(false);
+      editor.sheetViews.clear();
       const engine = editor.wasmApi();
       engine.collab_end();
       engine.session_new();

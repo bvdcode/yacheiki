@@ -7,5 +7,7 @@ namespace Yacheiki.Server.Hubs
     {
         Task DocumentChanged(Guid id, long revision, DateTime modified);
         Task CatalogChanged(Guid id);
+        Task PresenceChanged(Participant[] members);
+        Task CursorMoved(Guid userId, WorkbookCursor cursor);
     }
 }

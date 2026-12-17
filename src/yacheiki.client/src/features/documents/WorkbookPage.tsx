@@ -2,6 +2,8 @@ import { useColorScheme } from "@mui/material/styles";
 import { mountSheet } from "./openCalcSheet";
 import SharingDialog from "./SharingDialog";
 import WorkbookTitle from "./WorkbookTitle";
+import WorkbookParticipants from "./WorkbookParticipants";
+import { trackPresence, type Collaborator } from "./workbookPresence";
 import { useWorkbookCreation } from "./useWorkbookCreation";
 import type { FileAction } from "./openCalcFile";
 import ShareOutlined from "@mui/icons-material/ShareOutlined";
@@ -53,6 +55,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const [state, setState] = useState<SyncState>("loading");
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [members, setMembers] = useState<Collaborator[]>([]);
   const creation = useWorkbookCreation(token);
   const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
   usePendingEdits(editor, state);
@@ -124,9 +127,10 @@ export default function WorkbookPage({ session, user }: AccountPage) {
 
   useEffect(() => {
     if (editor && id) {
-      return synchronize(editor, id, token, setState, setDocument);
+      const presence = trackPresence(editor, id, user.id, setMembers);
+      return synchronize(editor, id, token, setState, setDocument, presence);
     }
-  }, [editor, id, token]);
+  }, [editor, id, token, user.id]);
 
   useEffect(() => {
     editor?.setLocale(i18n.language);
@@ -202,6 +206,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
                 </IconButton>
               </Tooltip>
             )}
+            <WorkbookParticipants members={members} />
             {document.isOwner && (
               <Tooltip title={t("docs.share")}>
                 <IconButton
