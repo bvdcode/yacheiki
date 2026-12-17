@@ -1,8 +1,12 @@
 import { useColorScheme } from "@mui/material/styles";
 import { mountSheet } from "./openCalcSheet";
 import SharingDialog from "./SharingDialog";
+import TitleDialog from "./TitleDialog";
+import { useWorkbookImport } from "./useWorkbookImport";
+import type { FileAction } from "./openCalcFile";
 import PersonAddAltOutlined from "@mui/icons-material/PersonAddAltOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
+import KeyboardArrowDownRounded from "@mui/icons-material/KeyboardArrowDownRounded";
 import { usePendingEdits } from "./usePendingEdits";
 import {
   Alert,
@@ -16,7 +20,13 @@ import {
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import { useContext, useEffect, useLayoutEffect, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -25,8 +35,7 @@ import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import { useUserPreferences } from "../accounts/userPreferences";
 import PageProgress from "../../shared/PageProgress";
 import usePageTitle from "../../shared/usePageTitle";
-import DownloadRounded from "@mui/icons-material/DownloadRounded";
-import { exportWorkbook, type Editor } from "./openCalc";
+import { exportWorkbook } from "./openCalc";
 import { synchronize, type SyncState } from "./workbookSync";
 import type { Workbook } from "./documentsApi";
 
@@ -34,30 +43,49 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   const { id } = useParams();
   const [token] = useState(session.requestToken);
   const setSheet = useContext(AccountToolbarContext)?.setSheet;
-  const [sheet, setElement] =
-    useState<HTMLElementTagNameMap["opencalc-sheet"]>();
+  const [workspace, setWorkspace] =
+    useState<Awaited<ReturnType<typeof mountSheet>>>();
+  const { sheet, editor, controls } = workspace ?? {};
   const { mode } = useColorScheme();
   const { preferences } = useUserPreferences();
   const cellModeHidden = useMediaQuery("(max-width: 560px)");
   const { t, i18n } = useTranslation();
-  const [editor, setEditor] = useState<Editor>();
   const [document, setDocument] = useState<Workbook>();
   const [state, setState] = useState<SyncState>("loading");
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const upload = useWorkbookImport(token);
   const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
   usePendingEdits(editor, state);
   usePageTitle(document?.title);
+  const onFileAction = useEffectEvent((id: FileAction) => {
+    if (!document || !editor || state === "denied") {
+      return;
+    }
+    switch (id) {
+      case "workbook.new":
+        setCreating(true);
+        break;
+      case "workbook.open":
+        upload.open();
+        break;
+      case "workbook.download":
+        exportWorkbook(editor.wasmApi(), document.title);
+        break;
+    }
+  });
   useEffect(() => {
     if (!host) {
       return;
     }
     const controller = new AbortController();
-    void mountSheet(host, controller.signal, i18n.language)
-      .then(({ sheet, editor }) => {
+    void mountSheet(host, controller.signal, i18n.language, (id) =>
+      onFileAction(id),
+    )
+      .then((mounted) => {
         if (!controller.signal.aborted) {
-          setElement(sheet);
-          setEditor(editor);
+          setWorkspace(mounted);
         }
       })
       .catch(() => {
@@ -87,8 +115,12 @@ export default function WorkbookPage({ session, user }: AccountPage) {
   }, [editor, preferences.scrollSpeed]);
 
   useLayoutEffect(() => {
+    controls?.setLabels(preferences.ribbonLabels);
+  }, [controls, preferences.ribbonLabels]);
+
+  useLayoutEffect(() => {
     if (document) {
-      sheet?.chrome({ toolbar: document.canEdit });
+      sheet?.toggleAttribute("data-viewer", !document.canEdit);
     }
   }, [sheet, document]);
 
@@ -178,20 +210,18 @@ export default function WorkbookPage({ session, user }: AccountPage) {
                 {t("docs.read")}
               </Typography>
             )}
-            <Tooltip title={t("docs.download")}>
-              <IconButton
-                slot="download"
-                size="small"
-                aria-label={t("docs.download")}
-                onClick={() => {
-                  if (editor) {
-                    exportWorkbook(editor.wasmApi(), document.title);
-                  }
-                }}
-              >
-                <DownloadRounded fontSize="small" />
-              </IconButton>
-            </Tooltip>
+            {document.canEdit && (
+              <Tooltip title={t("docs.showRibbon")}>
+                <IconButton
+                  slot="show-ribbon"
+                  size="small"
+                  aria-label={t("docs.showRibbon")}
+                  onClick={() => controls?._toggleDisplay()}
+                >
+                  <KeyboardArrowDownRounded fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
             {document.isOwner && (
               <Tooltip title={t("docs.share")}>
                 <IconButton
@@ -207,6 +237,19 @@ export default function WorkbookPage({ session, user }: AccountPage) {
           </>,
           sheet,
         )}
+      <input {...upload.input} />
+      {upload.error && (
+        <Alert severity="error" onClose={upload.reset}>
+          {t("docs.importError")}
+        </Alert>
+      )}
+      {creating && visible && (
+        <TitleDialog
+          editing="new"
+          token={token}
+          close={() => setCreating(false)}
+        />
+      )}
       {sharing && visible && document && (
         <SharingDialog
           sharing={document}

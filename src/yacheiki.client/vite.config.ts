@@ -4,24 +4,30 @@ import { readFileSync } from "node:fs";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import launchSettings from "../Yacheiki.Server/Properties/launchSettings.json" with { type: "json" };
+import openCalc from "./opencalc.json" with { type: "json" };
+
+function versioned(file: string) {
+  const version = hash("sha256", readFileSync("public" + file)).slice(0, 16);
+  return file + "?v=" + version;
+}
 
 const config = defineConfig({
   plugins: [
     react(),
     {
-      name: "version-opencalc-core",
+      name: "version-opencalc",
       transformIndexHtml() {
         const core = "/opencalc/editor.core.js";
-        const version = hash("sha256", readFileSync("public" + core)).slice(
-          0,
-          16,
-        );
+        const ribbon = "/opencalc/ribbon.js";
         return [
           {
             tag: "script",
             attrs: { type: "importmap" },
             children: JSON.stringify({
-              imports: { [core]: core + "?v=" + version },
+              imports: {
+                [core]: versioned(core),
+                [ribbon + "?v=" + openCalc.commit]: versioned(ribbon),
+              },
             }),
             injectTo: "head-prepend",
           },

@@ -37,6 +37,7 @@ export default function UserPreferencesProvider({
   const session = queryClient.getQueryData<SessionStatus>(sessionKey);
   const preferences: UserPreferences = {
     language: deviceLanguage,
+    ribbonLabels: "captions",
     scrollSpeed: "80",
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     ...(session?.user?.id === user.id ? session.user.preferences : undefined),

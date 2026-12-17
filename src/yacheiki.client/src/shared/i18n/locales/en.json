@@ -93,6 +93,12 @@
     "preferencesSaveError": "Could not save your preferences.",
     "autoLanguage": "Auto",
     "timeZone": "Time zone",
+    "ribbonLabels": "Ribbon labels",
+    "ribbon": {
+      "none": "Icons only",
+      "captions": "Group names",
+      "full": "Group and button names"
+    },
     "scrollSpeed": "Scroll speed"
   },
   "security": {
@@ -128,9 +134,9 @@
     "edit": "Can edit",
     "read": "View only",
     "revoke": "Remove access",
-    "download": "Download XLSX",
     "editor": "Spreadsheet editor",
     "moreTabs": "More ribbon tabs",
+    "showRibbon": "Always show ribbon",
     "saving": "Saving…",
     "error": "Synchronization stopped. Download a copy before reloading.",
     "offline": "Connection lost. Keep this tab open while reconnecting.",

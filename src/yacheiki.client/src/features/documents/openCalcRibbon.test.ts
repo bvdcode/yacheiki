@@ -1,5 +1,46 @@
 import { expect, test } from "vitest";
+import { fileTab, listenForFileActions, type FileAction } from "./openCalcFile";
 import { ribbonOverflow, translateTabs } from "./openCalcRibbon";
+
+test("File groups use the active language and open documents through the application", () => {
+  const tab = structuredClone(fileTab);
+  translateTabs([tab]);
+  expect(tab.label).toBe("Файл");
+  expect(tab.groups.map((group) => group.label)).toEqual([
+    "Книга",
+    "Сведения",
+    "Скачать",
+    "Печать",
+  ]);
+  expect(
+    tab.groups.flatMap((group) => group.items.map((item) => item.id)),
+  ).toEqual([
+    "workbook.new",
+    "workbook.open",
+    "file.properties",
+    "file.version-history",
+    "workbook.download",
+    "file.export-as-pdf",
+    "file.print",
+    "file.page-setup",
+  ]);
+  expect(fileTab.label).toBe("File");
+});
+
+test("reopening the shared editor detaches the previous document's file actions", () => {
+  const sheet = document.createElement("div");
+  const first = new AbortController();
+  const next = new AbortController();
+  const calls: FileAction[] = [];
+  listenForFileActions(sheet, first.signal, (id) => calls.push(id));
+  sheet.dispatchEvent(new Event("workbook.open"));
+  first.abort();
+  listenForFileActions(sheet, next.signal, (id) => calls.push(id));
+  sheet.dispatchEvent(new Event("workbook.download"));
+  next.abort();
+  sheet.dispatchEvent(new Event("workbook.new"));
+  expect(calls).toEqual(["workbook.open", "workbook.download"]);
+});
 
 test("an exact fit needs no overflow menu", () => {
   expect(ribbonOverflow([60, 80, 100], 0, 240, 30)).toEqual([

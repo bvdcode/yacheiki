@@ -11,11 +11,12 @@ import { useTranslation } from "react-i18next";
 import { settingsPageSurface } from "../../shared/pageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import LanguageSettings from "./LanguageSettings";
+import PreferenceSelect from "./PreferenceSelect";
 import SecuritySettings from "./SecuritySettings";
 import TimeZoneSettings from "./TimeZoneSettings";
 import ThemeSettings from "./ThemeSettings";
 import type { SessionStatus, SessionUser } from "./accountsApi";
-import { useUserPreferences } from "./userPreferences";
+import { ribbonLabels, useUserPreferences } from "./userPreferences";
 
 type Props = {
   session: SessionStatus;
@@ -73,6 +74,20 @@ export default function ProfilePage({ session, user }: Props) {
           <ThemeSettings />
           <LanguageSettings />
           <TimeZoneSettings />
+          <PreferenceSelect
+            label={t("profile.ribbonLabels")}
+            value={preferences.ribbonLabels}
+            options={ribbonLabels.map((value) => ({
+              value,
+              label: t("profile.ribbon." + value),
+            }))}
+            onChange={(selected) => {
+              const value = ribbonLabels.find((item) => item === selected);
+              if (value) {
+                void changePreference({ key: "ribbonLabels", value });
+              }
+            }}
+          />
           <Stack
             direction={{ xs: "column", sm: "row" }}
             sx={{

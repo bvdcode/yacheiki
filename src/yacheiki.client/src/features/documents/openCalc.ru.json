@@ -1,5 +1,13 @@
 {
   "command.file": "Файл",
+  "command.workbook.new": "Создать",
+  "command.workbook.open": "Открыть файл",
+  "command.workbook.download": "Скачать XLSX",
+  "command.file.export-as-pdf": "Экспорт в PDF",
+  "group.Workbook": "Книга",
+  "group.Info": "Сведения",
+  "group.Download": "Скачать",
+  "group.Print": "Печать",
   "command.edit": "Правка",
   "command.view": "Вид",
   "command.insert": "Вставка",

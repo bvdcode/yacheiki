@@ -1,4 +1,6 @@
 import openCalc from "../../../opencalc.json";
+import type { UserPreferences } from "../accounts/userPreferences";
+import { listenForFileActions, type FileAction } from "./openCalcFile";
 import { type Editor, openCalcUrl } from "./openCalc";
 import { dockRibbon, localizeHeader, localizeRibbon } from "./openCalcRibbon";
 import russian from "./openCalc.ru.json";
@@ -12,7 +14,7 @@ interface Sheet extends HTMLElement {
       relayout(): void;
     }
   >;
-  chrome(options: { header?: boolean; toolbar?: boolean }): void;
+  chrome(options: { header: boolean }): void;
   commands(rules: { hidden: string[] }): Promise<this>;
   setColorScheme(scheme: "light" | "dark" | "auto"): void;
 }
@@ -22,7 +24,10 @@ interface Ribbon {
     root: ShadowRoot;
     host: Element;
     editor: Editor;
-  }): Promise<void>;
+  }): Promise<{
+    setLabels(value: UserPreferences["ribbonLabels"]): void;
+    _toggleDisplay(): void;
+  }>;
   stop(root: ShadowRoot): void;
 }
 
@@ -54,12 +59,20 @@ async function initialize(sheet: Sheet) {
   root.adoptedStyleSheets.push(styles);
   header.prepend(slot("home"));
   identity.after(slot("title"));
-  actions.prepend(slot("actions"));
+  actions.prepend(slot("show-ribbon"), slot("actions"));
   actions.append(slot("account"));
   root.querySelector("#zoom-widget")?.before(slot("status"));
   editor.setCapabilities({ chrome: "web", canSaveAs: false });
   await sheet.commands({
-    hidden: ["toolbar.settings", "view.settings", "tools.settings"],
+    hidden: [
+      "toolbar.settings",
+      "view.settings",
+      "tools.settings",
+      "view.theme",
+      "view.theme.auto",
+      "view.theme.light",
+      "view.theme.dark",
+    ],
   });
   editor.setMessages("ru", russian);
   const url = openCalcUrl(`ribbon.js?v=${openCalc.commit}`);
@@ -75,11 +88,15 @@ export async function mountSheet(
   host: HTMLElement,
   signal: AbortSignal,
   language: string,
+  onAction: (id: FileAction) => void,
 ) {
   const url = openCalcUrl(`embed.js?v=${openCalc.commit}`);
-  await Promise.all([import(/* @vite-ignore */ url), localizeRibbon(language)]);
+  await import(/* @vite-ignore */ url);
   signal.throwIfAborted();
   const sheet = instance?.sheet ?? document.createElement("opencalc-sheet");
+  await localizeRibbon(language, sheet);
+  signal.throwIfAborted();
+  listenForFileActions(sheet, signal, onAction);
   sheet.chrome({ header: true });
   host.append(sheet);
   signal.addEventListener("abort", () => sheet.remove(), { once: true });
@@ -92,9 +109,8 @@ export async function mountSheet(
   }
   const { editor, root, shell, ribbon } = await instance.ready;
   signal.throwIfAborted();
-  await ribbon.start({ root, host: shell, editor });
+  const controls = await ribbon.start({ root, host: shell, editor });
   signal.throwIfAborted();
-  root.querySelector(".rb-qat")?.prepend(slot("download"));
   if (language === "ru") {
     localizeHeader(root);
   }
@@ -115,5 +131,5 @@ export async function mountSheet(
     },
     { once: true },
   );
-  return { sheet, editor };
+  return { sheet, editor, controls };
 }

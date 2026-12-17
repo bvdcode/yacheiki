@@ -6,7 +6,6 @@
 }
 
 .oc-chrome-ribbon .app-header :is(.brand-logo, .doc-identity),
-.rb-section:has([data-oc-proxy="tools.settings"]),
 .bottom-status,
 #tb-status {
   display: none;
@@ -14,6 +13,27 @@
 
 .oc-chrome-ribbon .app-header .header-right {
   margin-inline-start: auto;
+}
+
+.oc-chrome-ribbon .rb-band {
+  margin-inline: 0;
+  border-inline: 0;
+  border-radius: 0;
+}
+
+slot[name="show-ribbon"] {
+  display: none;
+}
+
+.editor-body:not(.oc-phone) .rb-tabs-only slot[name="show-ribbon"] {
+  display: flex;
+}
+
+:host([data-viewer])
+  .oc-ribbon
+  .rb-band:not(:has(#rb-panel-file:not([hidden]))),
+#rb-panel-file .rb-group:has(.rb-items):not(:has([data-cmd]:not([hidden]))) {
+  display: none;
 }
 
 .oc-chrome-ribbon .rb-tabs {
@@ -32,7 +52,7 @@
   gap: 0;
 }
 
-.oc-chrome-ribbon :is(.rb-tab, .rb-file) {
+.oc-chrome-ribbon .rb-tab {
   height: 36px;
   padding-inline: 8px;
   flex-shrink: 0;
@@ -60,7 +80,7 @@
 }
 
 @media (min-width: 601px) and (max-width: 1199px) {
-  .oc-chrome-ribbon :is(.rb-tab, .rb-file) {
+  .oc-chrome-ribbon .rb-tab {
     padding-inline: 5px;
   }
 
@@ -117,7 +137,7 @@
     gap: 0;
   }
 
-  .oc-chrome-ribbon :is(.rb-tab, .rb-file) {
+  .oc-chrome-ribbon .rb-tab {
     padding-inline: 4px;
   }
 }

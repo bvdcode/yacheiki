@@ -8,9 +8,11 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import openCalc from "../opencalc.json" with { type: "json" };
+import { adaptRibbon } from "./ribbon.mjs";
 
 const repo = "https://github.com/CasualOffice/opencalc.git";
 const { commit } = openCalc;
@@ -44,14 +46,21 @@ for (const file of readdirSync(web)) {
     file === "editor.html" ||
     file === "icons.fluent.svg" ||
     /^(editor|ribbon).*\.css$/.test(file) ||
-    (file.endsWith(".js") && !["site.js", "app.js"].includes(file))
+    (file.endsWith(".js") && !["site.js", "app.js", "ribbon.js"].includes(file))
   ) {
     copyFileSync(join(web, file), join(target, file));
   }
 }
+writeFileSync(
+  join(target, "ribbon.js"),
+  adaptRibbon(readFileSync(join(web, "ribbon.js"), "utf8")),
+);
 appendFileSync(
   join(target, "editor.core.js"),
-  "\nexport function setScrollSpeed(scale) { scrollDamp = scale; }\n",
+  `
+READ_ONLY_SAFE.push(/^workbook\\.(new|open|download)$/);
+export function setScrollSpeed(scale) { scrollDamp = scale; }
+`,
 );
 cpSync(join(web, "fonts"), join(target, "fonts"), { recursive: true });
 copyFileSync(join(source, "LICENSE"), join(target, "LICENSE.txt"));

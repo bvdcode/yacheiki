@@ -1,4 +1,5 @@
 import { openCalcUrl } from "./openCalc";
+import { fileTab, registerFileActions } from "./openCalcFile";
 import russian from "./openCalc.ru.json";
 
 type Command =
@@ -9,19 +10,16 @@ type Tab = { id: string; label: string; groups: Group[] };
 const labels = new Map(Object.entries(russian));
 let englishTabs: Tab[] | undefined;
 
-export async function localizeRibbon(language: string) {
+export async function localizeRibbon(language: string, sheet: HTMLElement) {
   const url = openCalcUrl("ribbon.model.js");
   const { TABS }: { TABS: Tab[] } = await import(/* @vite-ignore */ url);
+  englishTabs ??= TABS.slice();
+  const file = structuredClone(fileTab);
+  TABS.splice(0, TABS.length, file, ...structuredClone(englishTabs));
   if (language === "ru") {
-    if (englishTabs) {
-      return;
-    }
-    englishTabs = structuredClone(TABS);
     translateTabs(TABS);
-  } else if (englishTabs) {
-    TABS.splice(0, TABS.length, ...englishTabs);
-    englishTabs = undefined;
   }
+  await registerFileActions(file, sheet);
 }
 
 export function translateTabs(tabs: Tab[]) {
@@ -46,11 +44,7 @@ export function translateTabs(tabs: Tab[]) {
 }
 
 export function localizeHeader(root: ShadowRoot) {
-  const file = root.querySelector(".rb-file");
   const search = root.querySelector<HTMLInputElement>(".rb-search-input");
-  if (file) {
-    file.textContent = russian["command.file"];
-  }
   if (search) {
     search.placeholder = russian["ribbon.search"];
     search.setAttribute("aria-label", search.placeholder);
@@ -81,9 +75,8 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
   const search = header?.querySelector(".rb-search");
   const ribbon = root.querySelector(".oc-ribbon");
   const strip = ribbon?.querySelector(".rb-tabs");
-  const file = strip?.querySelector(".rb-file");
   const list = strip?.querySelector(".rb-tablist");
-  if (!header || !search || !ribbon || !strip || !file || !list) {
+  if (!header || !search || !ribbon || !strip || !list) {
     throw new Error("OpenCalc ribbon unavailable");
   }
 
@@ -103,7 +96,7 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
     const overflow = ribbonOverflow(
       tabs.map((tab) => tab.getBoundingClientRect().width),
       selected,
-      strip.getBoundingClientRect().width - file.getBoundingClientRect().width,
+      strip.getBoundingClientRect().width,
       more.getBoundingClientRect().width,
     );
     const focusTab = list.contains(root.activeElement);
@@ -115,7 +108,7 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
     }
   };
   const resize = new ResizeObserver(fit);
-  for (const item of [strip, file, more, ...tabs]) {
+  for (const item of [strip, more, ...tabs]) {
     resize.observe(item);
   }
   const selection = new MutationObserver(fit);

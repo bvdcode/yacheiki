@@ -1,5 +1,5 @@
 import FileUploadOutlined from "@mui/icons-material/FileUploadOutlined";
-import { importWorkbook } from "./openCalc";
+import { useWorkbookImport } from "./useWorkbookImport";
 import TitleDialog from "./TitleDialog";
 import SharingDialog from "./SharingDialog";
 import AddRounded from "@mui/icons-material/AddRounded";
@@ -26,21 +26,20 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import usePageTitle from "../../shared/usePageTitle";
-import { documentsKey, path, read, write, type Workbook } from "./documentsApi";
+import { documentsKey, path, read, type Workbook } from "./documentsApi";
 import { subscribe } from "./live";
 
 export default function DocumentsPage({ session, user }: AccountPage) {
   const { t, i18n } = useTranslation();
   usePageTitle(t("docs.title"));
   const query = useQueryClient();
-  const navigate = useNavigate();
   const token = session.requestToken;
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Workbook | "new" | null>(null);
@@ -74,23 +73,7 @@ export default function DocumentsPage({ session, user }: AccountPage) {
       ),
     [query, user.id],
   );
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const snapshot = await importWorkbook(file);
-      const title =
-        file.name
-          .replace(/\.xlsx$/i, "")
-          .trim()
-          .slice(0, 200) || t("docs.untitled");
-      const response = await write(path, token, { title, snapshot });
-      const result: { id: string } = await response.json();
-      return result;
-    },
-    onSuccess: ({ id }) => {
-      void query.invalidateQueries({ queryKey: documentsKey });
-      void navigate("/documents/" + id);
-    },
-  });
+  const upload = useWorkbookImport(token);
   const rows = docs.data?.filter((d) =>
     [d.title, d.owner].some((s) =>
       s.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
@@ -122,18 +105,7 @@ export default function DocumentsPage({ session, user }: AccountPage) {
               loading={upload.isPending}
             >
               {t("docs.import")}
-              <input
-                hidden
-                type="file"
-                accept=".xlsx"
-                onChange={(e) => {
-                  const file = e.target.files?.item(0);
-                  e.target.value = "";
-                  if (file) {
-                    upload.mutate(file);
-                  }
-                }}
-              />
+              <input {...upload.input} />
             </Button>
             <Button
               variant="contained"
