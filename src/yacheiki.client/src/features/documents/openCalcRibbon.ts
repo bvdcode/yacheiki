@@ -192,7 +192,15 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
       tabs[selected].focus();
     }
   };
-  const resize = new ResizeObserver(fit);
+  let frame = 0;
+  const resize = new ResizeObserver((entries) => {
+    cancelAnimationFrame(frame);
+    if (entries.some((entry) => entry.target === header)) {
+      fit();
+      return;
+    }
+    frame = requestAnimationFrame(fit);
+  });
   for (const item of [
     header,
     home,
@@ -209,11 +217,14 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
     subtree: true,
     attributeFilter: ["aria-selected"],
   });
+  header.addEventListener("slotchange", fit);
   title.addEventListener("focusout", fit);
   fit();
   return () => {
     resize.disconnect();
+    cancelAnimationFrame(frame);
     selection.disconnect();
+    header.removeEventListener("slotchange", fit);
     title.removeEventListener("focusout", fit);
     delete header.dataset.layout;
     header.removeAttribute("data-hide-title");
