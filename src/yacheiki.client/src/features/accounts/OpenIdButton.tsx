@@ -14,6 +14,7 @@ type Props = {
   setRedirecting: (value: boolean) => void;
   disabled: boolean;
   variant?: "outlined" | "contained";
+  newTab?: boolean;
 };
 
 export default function OpenIdButton({
@@ -23,6 +24,7 @@ export default function OpenIdButton({
   setRedirecting,
   disabled,
   variant = "outlined",
+  newTab = false,
 }: Props) {
   const { pathname, search, hash } = useLocation();
   const { t } = useTranslation();
@@ -40,7 +42,9 @@ export default function OpenIdButton({
       event.preventDefault();
       return;
     }
-    setRedirecting(true);
+    if (!newTab) {
+      setRedirecting(true);
+    }
   }
 
   return (
@@ -48,6 +52,8 @@ export default function OpenIdButton({
       component="form"
       action={`/api/auth/openid/${action}`}
       method="post"
+      target={newTab ? "_blank" : undefined}
+      rel={newTab ? "noopener" : undefined}
       onSubmit={submit}
       aria-busy={redirecting}
     >
@@ -67,7 +73,7 @@ export default function OpenIdButton({
         <input
           type="hidden"
           name="returnUrl"
-          value={pathname + search + hash}
+          value={newTab ? "/" : pathname + search + hash}
         />
       )}
       <Button

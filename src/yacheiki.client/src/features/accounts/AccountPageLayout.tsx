@@ -33,18 +33,28 @@ export default function AccountPageLayout({
   if (atHome && !visitedHome) {
     setVisitedHome(true);
   }
-  const showingCatalog = visitedHome && !sheet;
-  const [guard, setGuard] = useState<{ confirm: () => boolean } | null>(null);
+  const showingCatalog = !!session.user && visitedHome && !sheet;
+  const [guard, setGuard] = useState<{
+    confirm: () => Promise<boolean>;
+  } | null>(null);
   return (
-    <Stack sx={{ position: "fixed", inset: 0 }}>
-      <AccountHeader
-        session={session}
-        user={user}
-        onLogout={onLogout}
-        confirmLogout={() => guard?.confirm() ?? true}
-        actionsRef={showingCatalog ? setActions : undefined}
-        sheet={sheet}
-      />
+    <Stack
+      sx={{
+        position: "fixed",
+        inset: 0,
+        display: session.user ? "flex" : "none",
+      }}
+    >
+      {session.user && (
+        <AccountHeader
+          session={session}
+          user={user}
+          onLogout={onLogout}
+          confirmLogout={() => guard?.confirm() ?? Promise.resolve(true)}
+          actionsRef={showingCatalog ? setActions : undefined}
+          sheet={sheet}
+        />
+      )}
       <Container
         component="main"
         disableGutters={expanded}

@@ -5,5 +5,5 @@ export const AccountToolbarContext = createContext<{
   createdId?: string;
   setCreatedId: (id?: string) => void;
   setSheet: (element: HTMLElement | null) => void;
-  setGuard: (value: { confirm: () => boolean } | null) => void;
+  setGuard: (value: { confirm: () => Promise<boolean> } | null) => void;
 } | null>(null);

@@ -43,7 +43,11 @@ The engine package in `src/yacheiki.client/vendor` is built from that revision w
 
 Each workbook has an ordered PostgreSQL journal. A client submits a batch with the revision it edited. The server checks access and commits the next revision and the batch in one transaction. Retries of the same batch return the original acknowledgement. SignalR announces committed revisions to participants. Clients read missing batches in order and use OpenCalc to rebase pending edits after a conflict. Concurrent structural edits trigger a replay after pending changes are acknowledged. Replay resets the local undo history.
 
-The owner can share a workbook by username for viewing or editing. Import and export of XLSX files run in the browser. The owner's browser periodically writes a snapshot after 50 revisions. The journal is retained. Snapshot size is limited to 16 MiB and batch requests to 4 MiB. Keep the tab open until changes have been saved. Unsynced edits only live in that tab.
+The owner can share a workbook by username for viewing or editing. Import and export of XLSX files run in the browser. The owner's browser writes a snapshot every 50 revisions, up to 16 MiB. A failed snapshot does not block journal writes. The journal is retained.
+
+Small edits use JSON requests with a 4 MiB limit. For larger edits the browser splits the encoded batch into 1 MiB parts and gzip-compresses each part. The server assembles and validates the entire multipart request before committing one revision. The uncompressed limit is 32 MiB. Allow up to 33 MiB per request at the reverse proxy. Workbook responses support HTTP compression.
+
+Navigation inside the app commits the active cell and waits for acknowledgement. Unsynced edits live only in the open tab. If the session expires, sign back into the same account in that tab to resume editing. OpenID sign-in during recovery opens a separate tab. Access is rechecked before resuming. If only viewing is allowed, download an XLSX copy to keep local changes. The disconnected cloud icon indicates that live updates are paused until the browser reconnects and reads the missing revisions.
 
 The workbook header shows other participants. Select an avatar to jump to that person's sheet and highlighted range. Viewers can participate too. Each account has one color per open workbook. When multiple tabs are open, the most recent selection is shown. SignalR shares the sheet and range without sending draft text. Presence stays in memory and is restored on reconnect.
 

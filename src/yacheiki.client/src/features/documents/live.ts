@@ -5,6 +5,7 @@ export function subscribe(
   refresh: (id?: string) => void,
   onRevision: (id: string, revision: number, modified: string) => void,
   presence?: WorkbookPresence,
+  onDisconnected?: () => void,
 ) {
   const connection = new HubConnectionBuilder()
     .withUrl("/api/documents/live")
@@ -13,9 +14,15 @@ export function subscribe(
     .build();
   let closed = false;
   let timer: number | undefined;
-  function restart() {
+  function offline() {
     if (!closed) {
       presence?.offline();
+      onDisconnected?.();
+    }
+  }
+  function restart() {
+    if (!closed) {
+      offline();
       window.clearTimeout(timer);
       timer = window.setTimeout(start, 4000);
     }
@@ -32,7 +39,7 @@ export function subscribe(
   presence?.bind(connection);
   connection.on("DocumentChanged", onRevision);
   connection.on("CatalogChanged", refresh);
-  connection.onreconnecting(() => presence?.offline());
+  connection.onreconnecting(offline);
   connection.onreconnected(online);
   connection.onclose(restart);
   start();

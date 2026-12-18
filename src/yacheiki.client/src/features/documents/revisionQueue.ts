@@ -3,7 +3,7 @@ import type { Batch } from "./documentsApi";
 
 type Operation = { op: Record<string, object> };
 type Submission = { seq: number; ops: Operation[] };
-type Packet = {
+export type Packet = {
   clientId: string;
   sequence: number;
   baseRevision: number;
@@ -76,6 +76,13 @@ export class RevisionQueue {
   receive(batch: Batch) {
     if (batch.revision !== this.revision + 1) {
       throw new Error("Missing document revision");
+    }
+    if (
+      batch.clientId === this.clientId &&
+      batch.sequence === this.packet?.sequence
+    ) {
+      this.acknowledge(batch.revision);
+      return;
     }
     // Collect edits made during the HTTP round trip before rebasing them.
     this.engine.collab_flush();

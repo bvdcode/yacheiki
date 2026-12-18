@@ -1,210 +1,157 @@
-import { ApiError, readJson } from "../../shared/apiRequest";
-import {
-  path,
-  read,
-  write,
-  type DocumentState,
-  type Workbook,
-} from "./documentsApi";
-import { decode, encode, type Editor } from "./openCalc";
-import { RevisionQueue } from "./revisionQueue";
+import { ApiError } from "../../shared/apiRequest";
+import { path } from "./documentsApi";
+import type { Editor } from "./openCalc";
+import { sendBatch } from "./batchTransport";
+import { loadWorkbook } from "./workbookLoader";
+import { snapshotWriter } from "./snapshotWriter";
 import { subscribe } from "./live";
 import type { WorkbookPresence } from "./workbookPresence";
+import {
+  documentId,
+  type SyncState,
+  type WorkbookStore,
+} from "./workbookStore";
+import type { RevisionQueue } from "./revisionQueue";
 
-export type SyncState =
-  "loading" | "saving" | "saved" | "offline" | "error" | "denied";
-const checkpointInterval = 50;
 const retryDelay = 2500;
 const editDelay = 160;
 
 export function synchronize(
   editor: Editor,
   id: string,
-  token: string,
-  onState: (state: SyncState) => void,
-  onDocument: (document: Workbook) => void,
+  store: WorkbookStore,
+  getToken: () => string,
+  refreshSession: () => void,
   presence?: WorkbookPresence,
 ) {
   const engine = editor.wasmApi();
-  const url = path + "/" + id;
+  const key = documentId(id);
+  const url = path + "/" + key;
   const controller = new AbortController();
   const { signal } = controller;
-  let queue: RevisionQueue | undefined;
-  let document: Workbook | undefined;
-  let snapshotRevision = 0;
+  const checkpoint = snapshotWriter(store, engine, url, signal);
   let refresh = true;
   let announced = 0;
   let busy = false;
   let stopped = false;
   let retryAt = 0;
-  let restoring = false;
-  let lastState: SyncState | undefined;
+  let connected = false;
+  let started = false;
 
   function status(next: SyncState) {
-    if (!signal.aborted && next !== lastState) {
-      lastState = next;
-      onState(next);
+    if (!signal.aborted && next !== store.getState().status) {
+      store.setState({ status: next });
     }
   }
 
-  async function pull(reset: boolean) {
+  async function pull() {
     refresh = false;
-    let after = reset ? undefined : queue?.revision;
-    let current = queue;
-    let state: DocumentState;
-    do {
-      state = await read<DocumentState>(
-        after === undefined ? url : url + "?after=" + after,
-        signal,
-      );
-      signal.throwIfAborted();
-      if (after === undefined) {
-        if (engine.protocol_version() !== 13) {
-          throw new Error("OpenCalc protocol mismatch");
-        }
-        engine.collab_end();
-        if (state.snapshot) {
-          engine.session_load_snapshot(decode(state.snapshot));
-        } else {
-          engine.session_new();
-        }
-        snapshotRevision = state.snapshotRevision;
-        current = new RevisionQueue(engine, snapshotRevision);
-      }
-      if (!current) {
-        throw new Error("Workbook unavailable");
-      }
-      for (const batch of state.batches) {
-        current.receive(batch);
-      }
-      if (
-        current.revision > state.document.revision ||
-        (current.revision < state.document.revision && !state.batches.length)
-      ) {
-        throw new Error("Incomplete document history");
-      }
-      after = current.revision;
-    } while (after < state.document.revision);
-    queue = current;
-    if (reset || document?.canEdit !== state.document.canEdit) {
-      editor.setReadOnly(!state.document.canEdit);
+    await loadWorkbook(editor, url, store, signal);
+    signal.throwIfAborted();
+    const state = store.getState();
+    if (
+      connected &&
+      !refresh &&
+      state.queue &&
+      state.queue.revision >= announced &&
+      state.connection !== "online"
+    ) {
+      store.setState({ connection: "online" });
     }
-    document = state.document;
-    editor.adoptCollabDocument({
-      reason: reset ? "joined" : "remote",
-      editable: document.canEdit,
-    });
-    onDocument(document);
     presence?.loaded();
-    if (reset) {
-      restoring = false;
-    }
   }
 
-  async function submit(current: RevisionQueue) {
-    const packet = current.next();
+  async function submit(queue: RevisionQueue) {
+    const packet = queue.next();
     if (!packet) {
       return;
     }
     status("saving");
-    const response = await write(
-      url + "/batches",
-      token,
-      packet,
-      "POST",
-      signal,
-    );
-    const result = await readJson<{ revision: number }>(response);
-    signal.throwIfAborted();
-    current.acknowledge(result.revision);
+    try {
+      const revision = await sendBatch(
+        url + "/batches",
+        getToken(),
+        packet,
+        signal,
+      );
+      signal.throwIfAborted();
+      queue.acknowledge(revision);
+    } catch (error) {
+      if (
+        !(error instanceof ApiError) ||
+        (error.status !== 409 && error.status !== 404)
+      ) {
+        throw error;
+      }
+      await pull();
+      if (
+        store.getState().document?.canEdit &&
+        (error.status === 404 || queue.revision === packet.baseRevision)
+      ) {
+        throw error;
+      }
+    }
   }
 
   async function sync() {
-    if (restoring || !queue) {
-      await pull(true);
+    if (!started || store.getState().replay || (refresh && connected)) {
+      await pull();
+      started = true;
     }
+    const { queue, document } = store.getState();
     if (!queue || !document) {
       return;
     }
     if (document.canEdit && engine.collab_unacknowledged()) {
-      const base = queue.revision;
-      try {
-        await submit(queue);
-      } catch (error) {
-        if (
-          !(error instanceof ApiError) ||
-          (error.status !== 409 && error.status !== 404)
-        ) {
-          throw error;
-        }
-        await pull(false);
-        if (
-          document.canEdit &&
-          (error.status === 404 || queue.revision === base)
-        ) {
-          throw error;
-        }
-      }
+      await submit(queue);
     }
     if (refresh || announced > queue.revision) {
-      await pull(false);
+      await pull();
     }
-    if (queue.needsReplay) {
-      restoring = true;
+    if (queue.needsReplay && !editor.editSurface) {
+      store.setState({ replay: true });
       editor.setReadOnly(true);
-      await pull(true);
+      await pull();
     }
     if (engine.collab_unacknowledged()) {
-      if (!document.canEdit) {
-        throw new Error("Editing permission changed with unsaved local edits");
+      if (!store.getState().document?.canEdit) {
+        status("draft");
+        return;
       }
       status("saving");
       return;
     }
     editor.markSaved();
     status("saved");
-    if (
-      document.isOwner &&
-      queue.revision - snapshotRevision >= checkpointInterval
-    ) {
-      const revision = queue.revision;
-      const snapshot = engine.session_snapshot();
-      if (snapshot.length <= 16 * 1024 * 1024) {
-        try {
-          await write(
-            url + "/snapshot",
-            token,
-            { revision, snapshot: encode(snapshot) },
-            "PUT",
-            signal,
-          );
-        } catch (error) {
-          if (!(error instanceof ApiError && error.status === 409)) {
-            throw error;
-          }
-        }
-      }
-      snapshotRevision = revision;
-    }
   }
 
   async function tick() {
     if (stopped || signal.aborted || busy || Date.now() < retryAt) {
       return;
     }
+    const state = store.getState();
     if (
-      queue &&
+      started &&
+      state.queue &&
       !refresh &&
-      announced <= queue.revision &&
-      !restoring &&
-      !engine.collab_unacknowledged() &&
-      lastState === "saved"
+      announced <= state.queue.revision &&
+      !state.replay &&
+      !state.queue.needsReplay
     ) {
-      return;
+      if (state.status === "draft") {
+        return;
+      }
+      if (state.status === "saved" && !engine.collab_unacknowledged()) {
+        checkpoint(getToken());
+        return;
+      }
     }
     busy = true;
     try {
       await sync();
+      if (!signal.aborted) {
+        checkpoint(getToken());
+      }
     } catch (error) {
       if (signal.aborted) {
         return;
@@ -213,17 +160,25 @@ export function synchronize(
         error instanceof ApiError &&
         (error.status === null || error.status >= 500)
       ) {
-        status("offline");
+        if (store.getState().status !== "locked") {
+          status("offline");
+        }
         refresh = true;
         retryAt = Date.now() + retryDelay;
+      } else if (error instanceof ApiError && error.status === 401) {
+        status("locked");
+        started = false;
+        retryAt = Date.now() + retryDelay;
+        refreshSession();
       } else {
         stopped = true;
         window.clearInterval(timer);
         disconnect();
         editor.setReadOnly(true);
         status(
-          error instanceof ApiError &&
-            [401, 403, 404].includes(error.status ?? 0)
+          (!started && store.getState().status === "locked") ||
+            (error instanceof ApiError &&
+              (error.status === 403 || error.status === 404))
             ? "denied"
             : "error",
         );
@@ -235,18 +190,26 @@ export function synchronize(
 
   const disconnect = subscribe(
     (changed) => {
-      if (!changed || changed === id) {
+      if (!changed) {
+        connected = true;
+      }
+      if (!changed || documentId(changed) === key) {
         refresh = true;
+        retryAt = 0;
         void tick();
       }
     },
     (changed, revision) => {
-      if (changed === id) {
+      if (documentId(changed) === key) {
         announced = Math.max(announced, revision);
         void tick();
       }
     },
     presence,
+    () => {
+      connected = false;
+      store.setState({ connection: "offline" });
+    },
   );
   const timer = window.setInterval(() => void tick(), editDelay);
   void tick();

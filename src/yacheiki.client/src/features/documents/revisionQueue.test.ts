@@ -107,3 +107,67 @@ test("an imported workbook can reopen from the snapshot and accept more edits", 
   engine.session_set_cell(0, 2, 1, "=A3*2");
   expect(queue.next()?.baseRevision).toBe(50);
 });
+
+test("rejoining after a lost response does not insert the author's row twice", () => {
+  engine.session_set_cell(0, 0, 0, "before");
+  const queue = new RevisionQueue(engine, 0);
+  engine.session_insert_rows(0, 0, 1);
+  const packet = queue.next();
+  if (!packet) {
+    throw new Error("Missing insertion");
+  }
+  engine.session_set_cell(0, 0, 0, "later");
+  queue.receive({
+    ...packet,
+    revision: 1,
+    operations: JSON.stringify(packet.operations),
+  });
+  expect(engine.session_cell_input(0, 0, 0)).toBe("later");
+  expect(engine.session_cell_input(0, 1, 0)).toBe("before");
+  expect(queue.next()).toMatchObject({ sequence: 2, baseRevision: 1 });
+});
+
+test("two clients converge when a row insertion races a pending formula", async () => {
+  const peer: typeof engine = await import(
+    import.meta.resolve("@opencalc/engine") + "?peer"
+  );
+  peer.initSync({
+    module: Uint8Array.from(
+      readFileSync("node_modules/@opencalc/engine/casual_calc_wasm_bg.wasm"),
+    ),
+  });
+  peer.session_new();
+  const first = new RevisionQueue(engine, 0);
+  const second = new RevisionQueue(peer, 0);
+  engine.session_insert_rows(0, 0, 1);
+  peer.session_set_cell(0, 0, 0, "7");
+  peer.session_set_cell(0, 0, 1, "=A1*3");
+  const insert = first.next();
+  const pending = second.next();
+  if (!insert || !pending) {
+    throw new Error("Both clients must have a pending edit");
+  }
+  first.acknowledge(1);
+  second.receive({
+    ...insert,
+    revision: 1,
+    operations: JSON.stringify(insert.operations),
+  });
+  const rebased = second.next();
+  if (!rebased) {
+    throw new Error("Pending changes lost");
+  }
+  expect(rebased.baseRevision).toBe(1);
+  second.acknowledge(2);
+  first.receive({
+    ...rebased,
+    revision: 2,
+    operations: JSON.stringify(rebased.operations),
+  });
+  for (const replica of [engine, peer]) {
+    expect(replica.session_cell_input(0, 1, 0)).toBe("7");
+    expect(replica.session_cell_input(0, 1, 1)).toBe("=A2*3");
+    expect(replica.collab_unacknowledged()).toBe(false);
+    expect(replica.collab_revision()).toBe(2);
+  }
+});

@@ -1,48 +1,114 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useBeforeUnload, useBlocker } from "react-router-dom";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import type { Editor } from "./openCalc";
-import type { SyncState } from "./workbookSync";
+import type { WorkbookStore } from "./workbookStore";
 
-export function usePendingEdits(editor: Editor | undefined, state: SyncState) {
+export function hasPendingEdits(editor?: Editor) {
+  return (
+    !!editor &&
+    (!!editor.editSurface || editor.wasmApi().collab_unacknowledged())
+  );
+}
+
+export function finishEditing(
+  editor: Editor | undefined,
+  store: WorkbookStore,
+  discard: () => boolean,
+): Promise<boolean> {
+  if (!editor || !hasPendingEdits(editor)) {
+    return Promise.resolve(true);
+  }
+  const state = store.getState();
+  if (state.status === "locked") {
+    return Promise.resolve(false);
+  }
+  if (
+    state.status === "denied" ||
+    state.status === "error" ||
+    state.status === "draft"
+  ) {
+    return Promise.resolve(discard());
+  }
+  if (
+    editor.editSurface &&
+    state.document?.canEdit &&
+    !editor.commit(editor.editSurface.value, false)
+  ) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const check = () => {
+      const { status } = store.getState();
+      if (status === "locked") {
+        unsubscribe();
+        resolve(false);
+      } else if (!hasPendingEdits(editor)) {
+        unsubscribe();
+        resolve(true);
+      } else if (
+        status === "offline" ||
+        status === "denied" ||
+        status === "error" ||
+        status === "draft"
+      ) {
+        unsubscribe();
+        resolve(discard());
+      } else if (editor.editSurface) {
+        unsubscribe();
+        resolve(false);
+      }
+    };
+    const unsubscribe = store.subscribe(check);
+    check();
+  });
+}
+
+export function usePendingEdits(
+  editor: Editor | undefined,
+  store: WorkbookStore,
+) {
   const { t } = useTranslation();
   const setGuard = useContext(AccountToolbarContext)?.setGuard;
-  const pending = () => editor?.wasmApi().collab_unacknowledged() === true;
-  const blocker = useBlocker(pending);
+  const blocker = useBlocker(() => hasPendingEdits(editor));
+  const guard = useMemo(
+    () => ({
+      confirm: () =>
+        finishEditing(editor, store, () =>
+          window.confirm(t("docs.leaveUnsaved")),
+        ),
+    }),
+    [editor, store, t],
+  );
 
   useBeforeUnload((event) => {
-    if (pending()) {
+    if (hasPendingEdits(editor)) {
       event.preventDefault();
     }
   });
 
   useEffect(() => {
-    if (!setGuard) {
-      return;
-    }
-    setGuard({
-      confirm: () =>
-        !editor?.wasmApi().collab_unacknowledged() ||
-        window.confirm(t("docs.leaveUnsaved")),
-    });
-    return () => {
-      setGuard(null);
-    };
-  }, [setGuard, editor, t]);
+    setGuard?.(guard);
+    return () => setGuard?.(null);
+  }, [setGuard, guard]);
 
   useEffect(() => {
     if (blocker.state !== "blocked") {
       return;
     }
-    if (!editor?.wasmApi().collab_unacknowledged()) {
-      blocker.proceed();
-    } else if (state === "offline" || state === "denied" || state === "error") {
-      if (window.confirm(t("docs.leaveUnsaved"))) {
-        blocker.proceed();
-      } else {
-        blocker.reset();
+    let active = true;
+    void guard.confirm().then((leave) => {
+      if (active) {
+        if (leave) {
+          blocker.proceed();
+        } else {
+          blocker.reset();
+        }
       }
-    }
-  }, [blocker, editor, state, t]);
+    });
+    return () => {
+      active = false;
+    };
+  }, [blocker, guard]);
 }

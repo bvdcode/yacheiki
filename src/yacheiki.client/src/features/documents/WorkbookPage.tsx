@@ -1,12 +1,15 @@
-import { useColorScheme } from "@mui/material/styles";
+import { useWorkbookAppearance } from "./useWorkbookAppearance";
 import { mountSheet } from "./openCalcSheet";
 import SharingDialog from "./SharingDialog";
 import WorkbookTitle from "./WorkbookTitle";
 import WorkbookParticipants from "./WorkbookParticipants";
-import { trackPresence, type Collaborator } from "./workbookPresence";
+import { useWorkbookSync } from "./useWorkbookSync";
+import { documentId } from "./workbookStore";
 import { useWorkbookCreation } from "./useWorkbookCreation";
 import type { FileAction } from "./openCalcFile";
 import ShareOutlined from "@mui/icons-material/ShareOutlined";
+import CloudOffOutlined from "@mui/icons-material/CloudOffOutlined";
+import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import KeyboardArrowDownRounded from "@mui/icons-material/KeyboardArrowDownRounded";
 import { usePendingEdits } from "./usePendingEdits";
@@ -33,35 +36,44 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
-import { useUserPreferences } from "../accounts/userPreferences";
 import PageProgress from "../../shared/PageProgress";
 import usePageTitle from "../../shared/usePageTitle";
 import { exportWorkbook } from "./openCalc";
-import { synchronize, type SyncState } from "./workbookSync";
-import type { Workbook } from "./documentsApi";
 
 export default function WorkbookPage({ session, user }: AccountPage) {
-  const { id } = useParams();
-  const [token] = useState(session.requestToken);
+  const { id: routeId } = useParams();
+  const id = routeId && documentId(routeId);
+  const token = session.requestToken;
   const setSheet = useContext(AccountToolbarContext)?.setSheet;
   const [workspace, setWorkspace] =
     useState<Awaited<ReturnType<typeof mountSheet>>>();
   const { sheet, editor, controls } = workspace ?? {};
-  const { mode } = useColorScheme();
-  const { preferences } = useUserPreferences();
   const cellModeHidden = useMediaQuery("(max-width: 560px)");
   const { t, i18n } = useTranslation();
-  const [document, setDocument] = useState<Workbook>();
-  const [state, setState] = useState<SyncState>("loading");
+  const {
+    document,
+    status: state,
+    connection,
+    store,
+    members,
+  } = useWorkbookSync(editor, id, session);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [members, setMembers] = useState<Collaborator[]>([]);
   const creation = useWorkbookCreation(token);
   const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
-  usePendingEdits(editor, state);
-  usePageTitle(document?.title);
+  const visible =
+    !!document && !!session.user && state !== "denied" && state !== "locked";
+  usePendingEdits(editor, store);
+  usePageTitle(visible ? document.title : undefined);
   const onFileAction = useEffectEvent((id: FileAction) => {
-    if (!document || !editor || state === "denied") {
+    if (!visible || !editor) {
+      return;
+    }
+    if (
+      editor.editSurface &&
+      document.canEdit &&
+      !editor.commit(editor.editSurface.value, false)
+    ) {
       return;
     }
     switch (id) {
@@ -91,15 +103,13 @@ export default function WorkbookPage({ session, user }: AccountPage) {
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setState("error");
+          store.setState({ status: "error" });
         }
       });
     return () => {
       controller.abort();
     };
-  }, [host, i18n]);
-
-  const visible = !!document && state !== "denied";
+  }, [host, i18n, store]);
   useLayoutEffect(() => {
     if (visible && sheet) {
       setSheet?.(sheet);
@@ -107,34 +117,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     }
   }, [sheet, visible, setSheet]);
 
-  useLayoutEffect(() => {
-    sheet?.setColorScheme(mode === "light" || mode === "dark" ? mode : "auto");
-  }, [mode, sheet]);
-
-  useLayoutEffect(() => {
-    editor?.setScrollSpeed(Number(preferences.scrollSpeed) / 100);
-  }, [editor, preferences.scrollSpeed]);
-
-  useLayoutEffect(() => {
-    controls?.setLabels(preferences.ribbonLabels);
-  }, [controls, preferences.ribbonLabels]);
-
-  useLayoutEffect(() => {
-    if (document) {
-      sheet?.toggleAttribute("data-viewer", !document.canEdit);
-    }
-  }, [sheet, document]);
-
-  useEffect(() => {
-    if (editor && id) {
-      const presence = trackPresence(editor, id, user.id, setMembers);
-      return synchronize(editor, id, token, setState, setDocument, presence);
-    }
-  }, [editor, id, token, user.id]);
-
-  useEffect(() => {
-    editor?.setLocale(i18n.language);
-  }, [editor, i18n.language]);
+  useWorkbookAppearance(workspace, document?.canEdit);
   const failed = state === "error" || state === "denied";
 
   return (
@@ -149,7 +132,9 @@ export default function WorkbookPage({ session, user }: AccountPage) {
               token={token}
               saving={state === "saving"}
               onRenamed={(title) =>
-                setDocument((current) => current && { ...current, title })
+                store.setState(({ document }) => ({
+                  document: document && { ...document, title },
+                }))
               }
             />
             <IconButton
@@ -206,6 +191,19 @@ export default function WorkbookPage({ session, user }: AccountPage) {
                 </IconButton>
               </Tooltip>
             )}
+            {connection === "offline" && !failed && state !== "offline" && (
+              <Tooltip title={t("docs.disconnected")}>
+                <Box
+                  slot="actions"
+                  role="status"
+                  tabIndex={0}
+                  sx={{ display: "flex" }}
+                  aria-label={t("docs.disconnected")}
+                >
+                  <CloudOffOutlined fontSize="small" color="warning" />
+                </Box>
+              </Tooltip>
+            )}
             <WorkbookParticipants members={members} />
             {document.isOwner && (
               <Tooltip title={t("docs.share")}>
@@ -236,12 +234,32 @@ export default function WorkbookPage({ session, user }: AccountPage) {
           close={() => setSharing(false)}
         />
       )}
-      {(failed || state === "offline") && (
-        <Alert severity={failed ? "error" : "warning"}>
+      {(failed || state === "offline" || state === "draft") && (
+        <Alert
+          severity={failed ? "error" : "warning"}
+          action={
+            visible &&
+            editor &&
+            (state === "draft" || state === "error") && (
+              <Tooltip title={t("docs.download")}>
+                <IconButton
+                  size="small"
+                  color="inherit"
+                  aria-label={t("docs.download")}
+                  onClick={() =>
+                    exportWorkbook(editor.wasmApi(), document.title)
+                  }
+                >
+                  <DownloadOutlined fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )
+          }
+        >
           {t("docs." + state)}
         </Alert>
       )}
-      {!document && !failed && <PageProgress />}
+      {(!document || state === "locked") && !failed && <PageProgress />}
       <Box
         ref={setHost}
         inert={!visible}

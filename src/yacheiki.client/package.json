@@ -37,7 +37,8 @@
     "react-i18next": "^17.1.0",
     "react-router-dom": "^7.18.4",
     "react-transition-group": "^4.4.5",
-    "stylis": "4.2.0"
+    "stylis": "4.2.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

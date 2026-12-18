@@ -34,7 +34,7 @@ type Props = {
   session: SessionStatus;
   user: SessionUser;
   onLogout: () => void;
-  confirmLogout: () => boolean;
+  confirmLogout: () => Promise<boolean>;
   actionsRef?: Ref<HTMLDivElement>;
   sheet: HTMLElement | null;
 };
@@ -175,8 +175,8 @@ export default function AccountHeader({
         )}
         <Divider />
         <MenuItem
-          onClick={() => {
-            if (confirmLogout()) {
+          onClick={async () => {
+            if (await confirmLogout()) {
               logout.mutate();
             }
           }}

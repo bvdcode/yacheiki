@@ -8,9 +8,14 @@ import {
   Route,
   Routes,
   useLocation,
+  useMatch,
   useNavigate,
 } from "react-router-dom";
-import { readSession, sessionKey } from "./features/accounts/accountsApi";
+import {
+  readSession,
+  sessionKey,
+  type SessionUser,
+} from "./features/accounts/accountsApi";
 import AccountPageLayout from "./features/accounts/AccountPageLayout";
 import AccountLayout from "./features/accounts/AccountLayout";
 import AdminPage from "./features/accounts/AdminPage";
@@ -26,6 +31,8 @@ export default function App() {
   const { t } = useTranslation();
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
+  const inWorkbook = !!useMatch("/documents/:id");
+  const [workbookUser, setWorkbookUser] = useState<SessionUser | null>(null);
   const [openIdOutcome, setOpenIdOutcome] = useState(() =>
     new URLSearchParams(search).get("openid"),
   );
@@ -59,6 +66,12 @@ export default function App() {
       </Alert>
     ) : null;
 
+  if (inWorkbook && session.data?.user && workbookUser !== session.data.user) {
+    setWorkbookUser(session.data.user);
+  } else if (!inWorkbook && workbookUser) {
+    setWorkbookUser(null);
+  }
+
   if (!session.data) {
     if (!session.isError) {
       return <PageProgress />;
@@ -83,21 +96,30 @@ export default function App() {
     );
   }
 
-  const { user, requestToken, setupRequired } = session.data;
+  const { requestToken, setupRequired } = session.data;
+  const user = session.data.user ?? (inWorkbook ? workbookUser : null);
+  const login = !session.data.user && (
+    <AccountLayout session={session.data}>
+      {notice}
+      <SignInForm
+        key={String(setupRequired)}
+        session={session.data}
+        resume={!!user}
+      />
+    </AccountLayout>
+  );
   if (!user) {
-    return (
-      <AccountLayout session={session.data}>
-        {notice}
-        <SignInForm key={String(setupRequired)} session={session.data} />
-      </AccountLayout>
-    );
+    return login;
   }
 
   const account = {
     session: session.data,
     user,
     notice,
-    onLogout: () => setOpenIdOutcome(null),
+    onLogout: () => {
+      setWorkbookUser(null);
+      setOpenIdOutcome(null);
+    },
   };
   return (
     <UserPreferencesProvider key={user.id} user={user}>
@@ -142,6 +164,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {login}
     </UserPreferencesProvider>
   );
 }

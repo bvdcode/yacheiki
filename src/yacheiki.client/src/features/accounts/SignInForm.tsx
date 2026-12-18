@@ -8,7 +8,13 @@ import { ApiError } from "../../shared/apiRequest";
 import OpenIdButton from "./OpenIdButton";
 import { changeAccount, type SessionStatus, sessionKey } from "./accountsApi";
 
-export default function SignInForm({ session }: { session: SessionStatus }) {
+export default function SignInForm({
+  session,
+  resume = false,
+}: {
+  session: SessionStatus;
+  resume?: boolean;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { requestToken, openIdEnabled, disablePasswordSignIn, setupRequired } =
@@ -104,6 +110,7 @@ export default function SignInForm({ session }: { session: SessionStatus }) {
           {showPasswordForm && <Divider />}
           <OpenIdButton
             action="login"
+            newTab={resume}
             requestToken={requestToken}
             redirecting={redirecting}
             setRedirecting={setRedirecting}
