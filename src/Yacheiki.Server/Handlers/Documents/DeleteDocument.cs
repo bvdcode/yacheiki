@@ -29,12 +29,11 @@ namespace Yacheiki.Server.Handlers.Documents
             db.Attach(document).Property(d => d.UpdatedAt).IsModified = true;
             await db.SaveChangesAsync(ct);
 
-            DocumentAccess[] members = await db.DocumentAccess.Where(a => a.DocumentId == request.Id).ToArrayAsync(ct);
-            string[] audience = [request.UserId.ToString(), .. members.Select(m => m.UserId.ToString())];
-            DocumentBatch[] batches = await db.DocumentBatches.Where(b => b.DocumentId == request.Id)
-                .Select(b => new DocumentBatch(b.Id) { DocumentId = b.DocumentId }).ToArrayAsync(ct);
-            db.DocumentBatches.RemoveRange(batches);
-            db.DocumentAccess.RemoveRange(members);
+            string[] audience = await db.AudienceAsync(request.Id, ct);
+#pragma warning disable EEX0015
+            await db.DocumentBatches.Where(b => b.DocumentId == request.Id).ExecuteDeleteAsync(ct);
+            await db.DocumentAccess.Where(a => a.DocumentId == request.Id).ExecuteDeleteAsync(ct);
+#pragma warning restore EEX0015
             db.Documents.Remove(document);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
