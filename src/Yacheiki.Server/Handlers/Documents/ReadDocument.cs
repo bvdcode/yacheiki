@@ -14,6 +14,7 @@ namespace Yacheiki.Server.Handlers.Documents
     internal class ReadDocumentHandler(YacheikiDbContext db) : IRequestHandler<ReadDocument, DocumentState?>
     {
         private const int PageSize = 32;
+        private const int PageCharacterBudget = 4 * 1024 * 1024;
 
         public async Task<DocumentState?> Handle(ReadDocument request, CancellationToken ct)
         {
@@ -32,14 +33,25 @@ namespace Yacheiki.Server.Handlers.Documents
             }
             DocumentDto document = state.Document;
             long after = request.After ?? state.SnapshotRevision;
-            BatchDto[] batches = await db.DocumentBatches
+            var history = db.DocumentBatches
                 .Where(batch => batch.DocumentId == request.Id && batch.Revision > after && batch.Revision <= document.Revision)
                 .OrderBy(batch => batch.Revision).Take(PageSize).Select(batch => new BatchDto
                 {
                     Id = batch.Id, Revision = batch.Revision, ClientId = batch.ClientId,
                     Sequence = batch.Sequence, Operations = batch.Operations,
-                }).ToArrayAsync(ct);
-            return new(document, state.Snapshot, state.SnapshotRevision, batches);
+                }).AsAsyncEnumerable();
+            List<BatchDto> batches = [];
+            int remaining = PageCharacterBudget;
+            await foreach (BatchDto batch in history.WithCancellation(ct))
+            {
+                batches.Add(batch);
+                remaining -= batch.Operations.Length;
+                if (remaining <= 0)
+                {
+                    break;
+                }
+            }
+            return new(document, state.Snapshot, state.SnapshotRevision, [.. batches]);
         }
     }
 }

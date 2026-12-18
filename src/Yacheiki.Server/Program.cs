@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
+using Yacheiki.Server.Controllers;
 using Yacheiki.Server.Extensions;
 using Yacheiki.Server.Hubs;
 
@@ -16,6 +17,7 @@ namespace Yacheiki.Server
             builder.Services.AddHealthChecks();
             builder.Services.AddMediator();
             builder.Services.AddSignalR();
+            builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
             builder.Services.AddSingleton<DocumentPresence>();
             builder.Services.AddClientAddressForwarding();
 
@@ -27,6 +29,7 @@ namespace Yacheiki.Server
             app.UseAuthentication();
             app.UseRateLimiter();
             app.UseAuthorization();
+            app.UseWhen(CompressDocumentAttribute.AppliesTo, branch => branch.UseResponseCompression());
             app.MapControllers();
             app.MapHub<DocumentHub>("/api/documents/live", options => options.CloseOnAuthenticationExpiration = true);
             app.MapHealthChecks("/health");

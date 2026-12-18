@@ -16,7 +16,7 @@ namespace Yacheiki.Server.Controllers
     [ApiController, Authorize, AutoValidateAntiforgeryToken]
     [Route("api/documents")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public class DocumentsController(IMediator mediator) : ControllerBase
+    public class DocumentsController(IMediator mediator, ILogger<DocumentsController> logger) : ControllerBase
     {
         private Guid UserId => Session.GetUserId(User) ?? throw new InvalidOperationException("Missing user ID.");
 
@@ -39,7 +39,7 @@ namespace Yacheiki.Server.Controllers
         public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken ct)
             => await mediator.Send(new DeleteDocument(UserId, id), ct) ? NoContent() : NotFound();
 
-        [HttpGet("{id:guid}")]
+        [HttpGet("{id:guid}"), CompressDocument]
         public async Task<IActionResult> ReadAsync(Guid id, [Range(0, long.MaxValue)] long? after, CancellationToken ct)
         {
             DocumentState? state = await mediator.Send(new ReadDocument(UserId, id, after), ct);
@@ -47,6 +47,7 @@ namespace Yacheiki.Server.Controllers
         }
 
         [HttpPost("{id:guid}/batches")]
+        [Consumes("application/json")]
         [RequestSizeLimit(4 * 1024 * 1024)]
         public async Task<IActionResult> SubmitAsync(Guid id, BatchInput input, CancellationToken ct)
         {
@@ -57,6 +58,29 @@ namespace Yacheiki.Server.Controllers
                 SubmitBatchHandler.Conflict => Conflict(),
                 _ => Ok(new { Revision = revision }),
             };
+        }
+
+        [HttpPost("{id:guid}/batches")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(CompressedBatch.RequestLimit)]
+        [RequestFormLimits(MultipartBodyLengthLimit = CompressedBatch.PartLimit)]
+        public async Task<IActionResult> SubmitCompressedAsync(Guid id, [FromForm] CompressedBatch upload, CancellationToken ct)
+        {
+            BatchInput? input;
+            try
+            {
+                input = await upload.DecodeAsync(ct);
+            }
+            catch (Exception error) when (error is InvalidDataException or EndOfStreamException or System.Text.Json.JsonException)
+            {
+                logger.LogDebug(error, "Invalid compressed batch for {DocumentId}", id);
+                return BadRequest();
+            }
+            if (input is null || !TryValidateModel(input))
+            {
+                return BadRequest();
+            }
+            return await SubmitAsync(id, input, ct);
         }
 
         [HttpPut("{id:guid}/snapshot")]
