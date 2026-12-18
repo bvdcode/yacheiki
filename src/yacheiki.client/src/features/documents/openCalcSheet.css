@@ -1,4 +1,5 @@
 .oc-chrome-ribbon .app-header {
+  container-type: inline-size;
   height: var(--yacheiki-header-height);
   padding-inline: var(--yacheiki-header-padding);
   background: var(--mui-palette-background-paper);
@@ -13,6 +14,10 @@
 
 .oc-chrome-ribbon .app-header .header-right {
   margin-inline-start: auto;
+}
+
+.workbook-title {
+  display: contents;
 }
 
 .oc-chrome-ribbon .rb-band {
@@ -59,7 +64,7 @@ slot[name="show-ribbon"] {
 
 .oc-chrome-ribbon .rb-tab {
   height: 36px;
-  padding-inline: 8px;
+  padding-inline: clamp(4px, 1cqi - 4px, 8px);
   flex-shrink: 0;
 }
 
@@ -75,64 +80,136 @@ slot[name="show-ribbon"] {
 }
 
 @media (min-width: 601px) {
+  .app-header {
+    position: relative;
+  }
+
+  .workbook-title,
+  .app-header slot:is([name="home"], [name="title"]) {
+    display: flex;
+    flex: none;
+  }
+
+  .app-header slot[name="title"] {
+    width: max-content;
+    min-width: 9ch;
+    max-width: min(22cqi, 16rem);
+  }
+
   ::slotted([slot="title"]) {
-    max-width: min(16%, 16rem);
+    max-width: 100%;
+  }
+
+  .app-header:not([data-layout="title-first"], [data-hide-title]) {
+    & slot[name="home"] {
+      order: -2;
+    }
+
+    & .rb-tabs {
+      order: -1;
+      justify-content: flex-start;
+    }
+  }
+
+  .app-header:is([data-layout="shifted"], [data-layout="compact"]):not(
+      [data-hide-title]
+    )
+    .rb-tabs {
+    flex: 0 1 auto;
+  }
+
+  .app-header[data-layout="centered"] .workbook-title {
+    position: absolute;
+    inset-inline-start: 50%;
+    translate: -50%;
+  }
+
+  .app-header[data-hide-title] .workbook-title {
+    max-width: 1.25rem;
+    justify-content: flex-end;
+    visibility: hidden;
+    --saving-visibility: visible;
+  }
+
+  .rb-tabs:not(:has(.rb-tab:not(.is-on)[aria-hidden="false"])) {
+    min-width: max-content;
+  }
+
+  :host([data-viewer]) .app-header[data-hide-title] .workbook-title {
+    max-width: 0;
+  }
+
+  .oc-chrome-ribbon .app-header .header-right {
+    margin-inline-start: 0;
+    flex: none;
   }
 
   .rb-search {
-    flex: 0 0 max(15%, 13rem);
+    flex: none;
+    width: max(15%, 13rem);
+    margin-inline: auto 0;
   }
 
   .rb-search-input::placeholder {
     color: var(--mui-palette-text-secondary);
     opacity: 1;
   }
-}
 
-@media (min-width: 601px) and (max-width: 1199px) {
-  .oc-chrome-ribbon .rb-tab {
-    padding-inline: 5px;
-  }
+  .app-header:is([data-layout="compact"], [data-layout="title-first"]) {
+    .rb-search {
+      position: relative;
+      container-type: inline-size;
+      flex-basis: 32px;
+      flex-shrink: 1;
+      padding: 0;
+      transition: flex-basis 220ms ease-in-out;
+    }
 
-  .rb-search {
-    position: relative;
-    flex-basis: 32px;
-    padding: 0;
-    transition: flex-basis 220ms ease-in-out;
-  }
+    .rb-search:is(:focus-within, [aria-expanded="true"]) {
+      flex-basis: 15rem;
+    }
 
-  .rb-search:is(:focus-within, [aria-expanded="true"]) {
-    flex-basis: 15rem;
-  }
+    .rb-search .rb-ico {
+      position: absolute;
+      inset-inline-end: 7px;
+      pointer-events: none;
+    }
 
-  .rb-search .rb-ico {
-    position: absolute;
-    inset-inline-end: 7px;
-    pointer-events: none;
-  }
+    .rb-search-input {
+      box-sizing: border-box;
+      text-overflow: ellipsis;
+      height: 100%;
+      padding: 0;
+      padding-inline-end: 26px;
+      cursor: pointer;
+      opacity: 0;
+      transition:
+        opacity 150ms ease,
+        padding-inline-start 220ms ease-in-out;
+    }
 
-  .rb-search-input {
-    box-sizing: border-box;
-    height: 100%;
-    padding: 0;
-    padding-inline-end: 30px;
-    cursor: pointer;
-    opacity: 0;
-    transition:
-      opacity 150ms ease,
-      padding-inline-start 220ms ease-in-out;
-  }
+    .rb-search:is(:focus-within, [aria-expanded="true"]) .rb-search-input {
+      opacity: 1;
+      cursor: text;
+      padding-inline-start: 10px;
+    }
 
-  .rb-search:is(:focus-within, [aria-expanded="true"]) .rb-search-input {
-    opacity: 1;
-    cursor: text;
-    padding-inline-start: 10px;
-  }
-}
+    @container (width < 11rem) {
+      .rb-search:focus-within .rb-ico {
+        display: none;
+      }
 
-@media (min-width: 741px) and (max-width: 1199px) {
-  ::slotted([slot="title"]) {
-    max-width: 19%;
+      .rb-search:focus-within .rb-search-input {
+        padding-inline: 6px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rb-search,
+      .rb-search-input {
+        transition: none;
+      }
+    }
   }
 }
 
@@ -147,9 +224,5 @@ slot[name="show-ribbon"] {
 @media (max-width: 740px) {
   .oc-chrome-ribbon .app-header .header-right {
     gap: 0;
-  }
-
-  .oc-chrome-ribbon .rb-tab {
-    padding-inline: 4px;
   }
 }

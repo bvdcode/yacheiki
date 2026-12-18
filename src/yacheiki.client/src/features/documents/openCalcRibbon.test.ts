@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 import { fileTab, listenForFileActions, type FileAction } from "./openCalcFile";
-import { ribbonOverflow, translateTabs } from "./openCalcRibbon";
+import {
+  ribbonLayout,
+  ribbonOverflow,
+  showRibbonTitle,
+  translateTabs,
+} from "./openCalcRibbon";
 
 test("File groups use the active language and open documents through the application", () => {
   const tab = structuredClone(fileTab);
@@ -42,12 +47,31 @@ test("reopening the shared editor detaches the previous document's file actions"
   expect(calls).toEqual(["workbook.open", "workbook.download"]);
 });
 
-test("an exact fit needs no overflow menu", () => {
-  expect(ribbonOverflow([60, 80, 100], 0, 240, 30)).toEqual([
-    false,
-    false,
-    false,
-  ]);
+test("the title shifts before search collapses and moves before the tabs last", () => {
+  const layout = (width: number) => ribbonLayout(width, 810, 180, 100);
+  expect(layout(1800)).toBe("centered");
+  expect(layout(1600)).toBe("shifted");
+  expect(layout(1400)).toBe("compact");
+  expect(layout(1300)).toBe("title-first");
+});
+
+test("the same window accommodates different tab labels, titles and participants", () => {
+  expect(ribbonLayout(1440, 640, 160, 100)).toBe("centered");
+  expect(ribbonLayout(1440, 640, 256, 100)).toBe("shifted");
+  expect(ribbonLayout(1440, 800, 256, 100)).toBe("compact");
+  expect(ribbonLayout(1440, 740, 240, 260)).toBe("compact");
+});
+
+test("the title disappears before any tab goes into the menu", () => {
+  const widths = [60, 80, 100];
+  expect(showRibbonTitle(120, 120, false)).toBe(true);
+  expect(showRibbonTitle(119, 120, false)).toBe(false);
+  expect(ribbonOverflow(widths, 0, 240, 30)).toEqual([false, false, false]);
+  expect(ribbonOverflow(widths, 0, 239, 30)).toEqual([false, false, true]);
+});
+
+test("a resize keeps an active rename in view", () => {
+  expect(showRibbonTitle(-50, 120, true)).toBe(true);
 });
 
 test("overflow reserves room for the selected tab and the menu", () => {

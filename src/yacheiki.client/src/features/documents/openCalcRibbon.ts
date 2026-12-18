@@ -73,6 +73,36 @@ export function localizeHeader(root: ShadowRoot) {
   }
 }
 
+export function ribbonLayout(
+  width: number,
+  leading: number,
+  title: number,
+  trailing: number,
+) {
+  const offset = leading + title / 2 - width / 2;
+  const searchRoom = width - leading - title - trailing;
+  const swapAt = width / 6;
+  const collapseAt = width / 8;
+  if (offset > swapAt) {
+    return "title-first";
+  }
+  if (offset > collapseAt || searchRoom < width / 5) {
+    return "compact";
+  }
+  if (offset > 0) {
+    return "shifted";
+  }
+  return "centered";
+}
+
+export function showRibbonTitle(
+  room: number,
+  title: number,
+  renaming: boolean,
+) {
+  return renaming || title <= room;
+}
+
 export function ribbonOverflow(
   widths: number[],
   selected: number,
@@ -93,12 +123,26 @@ export function ribbonOverflow(
 }
 
 export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
-  const header = root.querySelector(".app-header");
+  const header = root.querySelector<HTMLElement>(".app-header");
+  const home = header?.querySelector('slot[name="home"]');
+  const title = header?.querySelector(".workbook-title");
+  const titleSlot = title?.querySelector("slot");
+  const actions = header?.querySelector(".header-right");
   const search = header?.querySelector(".rb-search");
   const ribbon = root.querySelector(".oc-ribbon");
   const strip = ribbon?.querySelector(".rb-tabs");
   const list = strip?.querySelector(".rb-tablist");
-  if (!header || !search || !ribbon || !strip || !list) {
+  if (
+    !header ||
+    !home ||
+    !title ||
+    !titleSlot ||
+    !actions ||
+    !search ||
+    !ribbon ||
+    !strip ||
+    !list
+  ) {
     throw new Error("OpenCalc ribbon unavailable");
   }
 
@@ -107,30 +151,57 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
   search.before(strip);
   strip.append(more);
   const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>(".rb-tab"));
+  const width = (element: Element) => element.getBoundingClientRect().width;
   const fit = () => {
-    if (!strip.clientWidth) {
+    if (!header.clientWidth || !strip.getClientRects().length) {
       return;
     }
     const selected = tabs.findIndex((tab) => tab.classList.contains("is-on"));
     if (selected < 0) {
       return;
     }
-    const overflow = ribbonOverflow(
-      tabs.map((tab) => tab.getBoundingClientRect().width),
+    const widths = tabs.map(width);
+    const style = getComputedStyle(header);
+    const gap = parseFloat(style.columnGap);
+    const available = width(header) - 2 * parseFloat(style.paddingInlineStart);
+    const start = width(home) + gap;
+    const end = width(actions) + 2 * gap;
+    const tabsWidth = widths.reduce((sum, value) => sum + value, 0);
+    const leading = start + tabsWidth + gap;
+    const name = width(titleSlot);
+    const layout = ribbonLayout(available, leading, name, end);
+    if (header.dataset.layout !== layout) {
+      header.dataset.layout = layout;
+    }
+    const room = available - start - end - gap - width(search);
+    header.toggleAttribute(
+      "data-hide-title",
+      !showRibbonTitle(room - tabsWidth, name, title.matches(":focus-within")),
+    );
+    const hidden = ribbonOverflow(
+      widths,
       selected,
-      strip.getBoundingClientRect().width,
-      more.getBoundingClientRect().width,
+      room - width(title),
+      width(more),
     );
     const focusTab = list.contains(root.activeElement);
     tabs.forEach((tab, index) => {
-      tab.setAttribute("aria-hidden", String(overflow[index]));
+      tab.setAttribute("aria-hidden", String(hidden[index]));
     });
     if (focusTab) {
       tabs[selected].focus();
     }
   };
   const resize = new ResizeObserver(fit);
-  for (const item of [strip, more, ...tabs]) {
+  for (const item of [
+    header,
+    home,
+    titleSlot,
+    actions,
+    search,
+    more,
+    ...tabs,
+  ]) {
     resize.observe(item);
   }
   const selection = new MutationObserver(fit);
@@ -138,10 +209,14 @@ export function dockRibbon(root: ShadowRoot, more: HTMLSlotElement) {
     subtree: true,
     attributeFilter: ["aria-selected"],
   });
+  title.addEventListener("focusout", fit);
   fit();
   return () => {
     resize.disconnect();
     selection.disconnect();
+    title.removeEventListener("focusout", fit);
+    delete header.dataset.layout;
+    header.removeAttribute("data-hide-title");
     ribbon.before(header);
     strip.remove();
   };

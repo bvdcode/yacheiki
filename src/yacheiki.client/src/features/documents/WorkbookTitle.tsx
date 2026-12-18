@@ -20,6 +20,7 @@ import {
 } from "./documentsApi";
 
 const doubleClickDelay = 320;
+const actionSize = 16;
 
 type Props = {
   workbook: Workbook;
@@ -51,6 +52,7 @@ export default function WorkbookTitle({
     },
   });
   const canRename = workbook.isOwner && !rename.isPending;
+  const showAction = workbook.isOwner || (inHeader && workbook.canEdit);
   const busy = saving || rename.isPending;
 
   useEffect(() => () => window.clearTimeout(openTimer.current), []);
@@ -108,11 +110,19 @@ export default function WorkbookTitle({
       direction="row"
       sx={{
         alignItems: "center",
+        boxSizing: "border-box",
         minWidth: "min(100%, 9ch)",
         gap: 0.5,
         width: editing && !inHeader ? "100%" : "fit-content",
         maxWidth: inHeader ? undefined : "100%",
         px: inHeader ? 0.5 : 0,
+        ...(inHeader &&
+          showAction && {
+            "@media (min-width: 601px)": {
+              paddingInlineStart: (theme) =>
+                `calc(${theme.spacing(1)} + ${actionSize}px)`,
+            },
+          }),
         "& button, & [role=progressbar]": {
           transition: (theme) =>
             theme.transitions.create("opacity", {
@@ -141,7 +151,8 @@ export default function WorkbookTitle({
         title={workbook.title}
         sx={{
           fontWeight: inHeader ? 600 : 700,
-          flexGrow: editing ? 1 : 0,
+          flexGrow: editing || inHeader ? 1 : 0,
+          textAlign: inHeader ? "center" : undefined,
           minWidth: 0,
           position: editing && inHeader ? "relative" : "static",
           ...(!inHeader &&
@@ -213,7 +224,7 @@ export default function WorkbookTitle({
                   borderBottom: 1,
                   borderColor: "primary.main",
                 },
-                "& input": { p: 0, height: "auto" },
+                "& input": { p: 0, height: "auto", textAlign: "inherit" },
               }}
             />
           </>
@@ -225,7 +236,7 @@ export default function WorkbookTitle({
           </Link>
         )}
       </Typography>
-      {(workbook.isOwner || (inHeader && workbook.canEdit)) && (
+      {showAction && (
         <Box
           component="span"
           sx={{
@@ -234,15 +245,16 @@ export default function WorkbookTitle({
             justifyContent: "center",
             position: "relative",
             pointerEvents: "none",
-            width: 16,
-            height: 16,
+            width: actionSize,
+            height: actionSize,
             flexShrink: 0,
           }}
         >
           {busy && (
             <CircularProgress
-              size={16}
+              size={actionSize}
               disableShrink
+              sx={{ visibility: "var(--saving-visibility, inherit)" }}
               aria-label={t("docs.saving")}
             />
           )}
@@ -254,7 +266,7 @@ export default function WorkbookTitle({
               onClick={begin}
               sx={{ position: "absolute", p: 0.5 }}
             >
-              <EditOutlined sx={{ fontSize: 16 }} />
+              <EditOutlined sx={{ fontSize: actionSize }} />
             </IconButton>
           )}
         </Box>

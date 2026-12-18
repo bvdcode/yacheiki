@@ -57,7 +57,10 @@ async function initialize(sheet: Sheet) {
   styles.replaceSync(chrome);
   root.adoptedStyleSheets.push(styles);
   header.prepend(slot("home"));
-  identity.after(slot("title"));
+  const title = document.createElement("div");
+  title.className = "workbook-title";
+  title.append(slot("title"));
+  identity.after(title);
   actions.prepend(slot("show-ribbon"), slot("actions"));
   actions.append(slot("account"));
   root.querySelector("#zoom-widget")?.before(slot("status"));
