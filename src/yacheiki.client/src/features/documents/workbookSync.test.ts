@@ -1,7 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import * as engine from "@opencalc/engine";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { engine } from "./testEngine";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { synchronize } from "./workbookSync";
 import {
   createWorkbookStore,
@@ -15,14 +14,6 @@ const live = vi.hoisted(() =>
   vi.fn<typeof import("./live").subscribe>(() => vi.fn()),
 );
 vi.mock("./live", () => ({ subscribe: live }));
-
-beforeAll(() => {
-  engine.initSync({
-    module: Uint8Array.from(
-      readFileSync("node_modules/@opencalc/engine/casual_calc_wasm_bg.wasm"),
-    ),
-  });
-});
 
 const server = vi.fn<typeof fetch>();
 const states: SyncState[] = [];

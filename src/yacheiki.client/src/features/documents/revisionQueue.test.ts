@@ -1,16 +1,9 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import * as engine from "@opencalc/engine";
-import { beforeAll, beforeEach, expect, test } from "vitest";
+import { createPeer, engine } from "./testEngine";
+import { beforeEach, expect, test } from "vitest";
 import { RevisionQueue } from "./revisionQueue";
 import { decode, encode } from "./openCalc";
 
-beforeAll(() => {
-  const bytes = readFileSync(
-    "node_modules/@opencalc/engine/casual_calc_wasm_bg.wasm",
-  );
-  engine.initSync({ module: Uint8Array.from(bytes) });
-});
 beforeEach(() => {
   engine.collab_end();
   engine.session_new();
@@ -128,14 +121,7 @@ test("rejoining after a lost response does not insert the author's row twice", (
 });
 
 test("two clients converge when a row insertion races a pending formula", async () => {
-  const peer: typeof engine = await import(
-    import.meta.resolve("@opencalc/engine") + "?peer"
-  );
-  peer.initSync({
-    module: Uint8Array.from(
-      readFileSync("node_modules/@opencalc/engine/casual_calc_wasm_bg.wasm"),
-    ),
-  });
+  const peer = await createPeer();
   peer.session_new();
   const first = new RevisionQueue(engine, 0);
   const second = new RevisionQueue(peer, 0);

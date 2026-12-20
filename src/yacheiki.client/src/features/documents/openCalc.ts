@@ -1,4 +1,4 @@
-import type * as Engine from "@opencalc/engine";
+import type * as Engine from "@bvdcode/recalc/engine";
 
 export type SheetEngine = Pick<
   typeof Engine,

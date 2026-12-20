@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import launchSettings from "../Yacheiki.Server/Properties/launchSettings.json" with { type: "json" };
-import openCalc from "./opencalc.json" with { type: "json" };
+import recalc from "@bvdcode/recalc/package.json" with { type: "json" };
 
 function versioned(file: string) {
   const version = hash("sha256", readFileSync("public" + file)).slice(0, 16);
@@ -26,7 +26,7 @@ const config = defineConfig({
             children: JSON.stringify({
               imports: {
                 [core]: versioned(core),
-                [ribbon + "?v=" + openCalc.commit]: versioned(ribbon),
+                [ribbon + "?v=" + recalc.version]: versioned(ribbon),
               },
             }),
             injectTo: "head-prepend",

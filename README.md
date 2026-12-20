@@ -1,6 +1,6 @@
 # Yacheiki
 
-Self-hosted spreadsheets with real-time editing, XLSX import and export, and OpenID Connect. One container serves the .NET API and web app, including the OpenCalc editor, WASM engine and fonts. PostgreSQL stores accounts, documents and edits.
+Self-hosted spreadsheets with real-time editing, XLSX import and export, and OpenID Connect. One container serves the .NET API and web app, including the ReCalc editor, WASM engine and fonts. PostgreSQL stores accounts, documents and edits.
 
 ## Docker
 
@@ -21,7 +21,7 @@ Open [localhost:8080](http://localhost:8080) and create the first administrator 
 
 ## Run locally
 
-Use the .NET 11 SDK, Node.js 26 with npm, Git, and PostgreSQL. Set `YACHEIKI_PG_HOST`, `YACHEIKI_PG_DATABASE`, and `YACHEIKI_PG_USERNAME` in the server environment. Supply `YACHEIKI_PG_PASSWORD` if the database requires it. `YACHEIKI_PG_PORT` defaults to 5432. The server applies EF migrations at startup.
+Use the .NET 11 SDK, Node.js 26 with npm and PostgreSQL. Set `YACHEIKI_PG_HOST`, `YACHEIKI_PG_DATABASE`, and `YACHEIKI_PG_USERNAME` in the server environment. Supply `YACHEIKI_PG_PASSWORD` if the database requires it. `YACHEIKI_PG_PORT` defaults to 5432. The server applies EF migrations at startup.
 
 From the repository root, build the combined application and run it on loopback.
 
@@ -37,11 +37,9 @@ For development, start `dotnet run --project src/Yacheiki.Server`. In another te
 
 ## Collaboration
 
-The browser runs the [OpenCalc editor and WASM engine](https://github.com/CasualOffice/opencalc/tree/c6e2c05205ee50fe6abf2e3886ece1aa13157452) from the application origin. The build downloads the pinned editor source, checks its commit and bundles the editor, icons, fonts, license and matching engine. The server requires no separate calculation process.
+The browser loads the [ReCalc editor and WebAssembly engine](https://github.com/bvdcode/ReCalc/releases) from the application origin. The client installs one versioned release archive with the editor, engine, TypeScript declarations, icons, fonts and licenses. The npm lockfile pins the archive URL and integrity hash. The server requires no separate calculation process.
 
-The engine package in `src/yacheiki.client/vendor` is built from that revision with Rust 1.96.0, the `wasm32-unknown-unknown` target and wasm-bindgen CLI 0.2.126. To regenerate it from a clean checkout, run `./scripts/pack-engine.sh <opencalc-directory>` in `src/yacheiki.client` with the absolute path to OpenCalc. Install the resulting package with npm and keep the editor revision in `opencalc.json` in sync.
-
-Each workbook has an ordered PostgreSQL journal. A client submits a batch with the revision it edited. The server checks access and commits the next revision and the batch in one transaction. Retries of the same batch return the original acknowledgement. SignalR announces committed revisions to participants. Clients read missing batches in order and use OpenCalc to rebase pending edits after a conflict. Concurrent structural edits trigger a replay after pending changes are acknowledged. Replay resets the local undo history.
+Each workbook has an ordered PostgreSQL journal. A client submits a batch with the revision it edited. The server checks access and commits the next revision and the batch in one transaction. Retries of the same batch return the original acknowledgement. SignalR announces committed revisions to participants. Clients read missing batches in order and use ReCalc to rebase pending edits after a conflict. Concurrent structural edits trigger a replay after pending changes are acknowledged. Replay resets the local undo history.
 
 The owner can share a workbook by username for viewing or editing. Import and export of XLSX files run in the browser. The owner's browser writes a snapshot every 50 revisions, up to 16 MiB. A failed snapshot does not block journal writes. The journal is retained.
 

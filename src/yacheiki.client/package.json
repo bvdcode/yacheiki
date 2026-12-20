@@ -20,6 +20,7 @@
     "prebuild": "npm run assets"
   },
   "dependencies": {
+    "@bvdcode/recalc": "https://github.com/bvdcode/ReCalc/releases/download/v0.1.1/recalc-0.1.1.tgz",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -28,7 +29,6 @@
     "@mui/icons-material": "~9.5.0",
     "@mui/material": "^9.5.0",
     "@mui/stylis-plugin-rtl": "^9.6.0",
-    "@opencalc/engine": "file:vendor/opencalc-engine-0.0.1-c6e2c05.tgz",
     "@tanstack/react-query": "^5.104.5",
     "i18next": "^26.5.3",
     "notistack": "^3.0.2",

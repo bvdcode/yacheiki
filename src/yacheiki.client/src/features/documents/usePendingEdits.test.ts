@@ -1,19 +1,10 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import * as engine from "@opencalc/engine";
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { engine } from "./testEngine";
+import { beforeEach, expect, test, vi } from "vitest";
 import { createWorkbookStore } from "./workbookStore";
 import { finishEditing, hasPendingEdits } from "./usePendingEdits";
 import { RevisionQueue } from "./revisionQueue";
 import type { Editor } from "./openCalc";
-
-beforeAll(() => {
-  engine.initSync({
-    module: Uint8Array.from(
-      readFileSync("node_modules/@opencalc/engine/casual_calc_wasm_bg.wasm"),
-    ),
-  });
-});
 
 let editor: Editor;
 let queue: RevisionQueue;

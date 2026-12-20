@@ -1,4 +1,4 @@
-import openCalc from "../../../opencalc.json";
+import recalc from "@bvdcode/recalc/package.json";
 import type { UserPreferences } from "../accounts/userPreferences";
 import { listenForFileActions, type FileAction } from "./openCalcFile";
 import { type Editor, openCalcUrl } from "./openCalc";
@@ -77,7 +77,7 @@ async function initialize(sheet: Sheet) {
     ],
   });
   editor.setMessages("ru", russian);
-  const url = openCalcUrl(`ribbon.js?v=${openCalc.commit}`);
+  const url = openCalcUrl(`ribbon.js?v=${recalc.version}`);
   const ribbon: Ribbon = await import(/* @vite-ignore */ url);
   return { editor, root, shell, ribbon };
 }
@@ -92,7 +92,7 @@ export async function mountSheet(
   language: string,
   onAction: (id: FileAction) => void,
 ) {
-  const url = openCalcUrl(`embed.js?v=${openCalc.commit}`);
+  const url = openCalcUrl(`embed.js?v=${recalc.version}`);
   await import(/* @vite-ignore */ url);
   signal.throwIfAborted();
   const sheet = instance?.sheet ?? document.createElement("opencalc-sheet");
