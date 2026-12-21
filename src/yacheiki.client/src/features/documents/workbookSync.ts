@@ -1,8 +1,9 @@
 import { ApiError } from "../../shared/apiRequest";
-import { path, write } from "./documentsApi";
+import { path } from "./documentsApi";
 import type { Editor } from "./openCalc";
 import { sendBatch } from "./batchTransport";
 import { loadWorkbook } from "./workbookLoader";
+import { WorkbookCheckpoint } from "./workbookCheckpoint";
 import { subscribe } from "./live";
 import type { WorkbookPresence } from "./workbookPresence";
 import {
@@ -14,8 +15,6 @@ import type { RevisionQueue } from "./revisionQueue";
 
 const retryDelay = 2500;
 const editDelay = 160;
-const snapshotInterval = 50;
-const snapshotRetryDelay = 30_000;
 
 export function synchronize(
   editor: Editor,
@@ -36,9 +35,6 @@ export function synchronize(
   let retryAt = 0;
   let connected = false;
   let started = false;
-  let snapshotPending = false;
-  let snapshotRetryAt = 0;
-  let rejectedSnapshot = -1;
 
   function status(next: SyncState) {
     if (!signal.aborted && next !== store.getState().status) {
@@ -53,7 +49,6 @@ export function synchronize(
     const state = store.getState();
     if (
       connected &&
-      !refresh &&
       state.queue &&
       state.queue.revision >= announced &&
       state.connection !== "online"
@@ -127,36 +122,6 @@ export function synchronize(
     status("saved");
   }
 
-  async function checkpoint() {
-    const { queue, document, snapshotRevision, status } = store.getState();
-    const revision = queue?.revision ?? snapshotRevision;
-    if (
-      snapshotPending ||
-      signal.aborted ||
-      Date.now() < snapshotRetryAt ||
-      status !== "saved" ||
-      !document?.isOwner ||
-      revision === rejectedSnapshot ||
-      revision - snapshotRevision < snapshotInterval
-    ) {
-      return;
-    }
-    snapshotPending = true;
-    try {
-      await write(url + "/snapshot", getToken(), { revision }, "PUT", signal);
-      if (!signal.aborted && store.getState().snapshotRevision < revision) {
-        store.setState({ snapshotRevision: revision });
-      }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        rejectedSnapshot = revision;
-      }
-      snapshotRetryAt = Date.now() + snapshotRetryDelay;
-    } finally {
-      snapshotPending = false;
-    }
-  }
-
   async function tick() {
     if (signal.aborted || busy || Date.now() < retryAt) {
       return;
@@ -173,14 +138,14 @@ export function synchronize(
         return;
       }
       if (state.status === "saved" && !engine.collab_unacknowledged()) {
-        void checkpoint();
+        void checkpoint.saveIfNeeded();
         return;
       }
     }
     busy = true;
     try {
       await sync();
-      void checkpoint();
+      void checkpoint.saveIfNeeded();
     } catch (error) {
       if (signal.aborted) {
         return;
@@ -214,6 +179,8 @@ export function synchronize(
       busy = false;
     }
   }
+
+  const checkpoint = new WorkbookCheckpoint(url, store, getToken, signal);
 
   const disconnect = subscribe(
     (changed) => {
