@@ -157,3 +157,77 @@ test("two clients converge when a row insertion races a pending formula", async 
     expect(replica.collab_revision()).toBe(2);
   }
 });
+
+function deliver(from: RevisionQueue, to: RevisionQueue) {
+  const packet = from.next();
+  if (!packet) {
+    throw new Error("Missing edit");
+  }
+  const revision = packet.baseRevision + 1;
+  from.acknowledge(revision);
+  const batch = {
+    ...packet,
+    revision,
+    operations: JSON.stringify(packet.operations),
+  };
+  to.receive(batch);
+  return batch;
+}
+
+test("undo and redo follow the moved cell without erasing a peer edit", async () => {
+  const peer = await createPeer();
+  peer.collab_end();
+  peer.session_new();
+  const first = new RevisionQueue(engine, 0);
+  const second = new RevisionQueue(peer, 0);
+  engine.session_set_cell(0, 4, 0, "11");
+  deliver(first, second);
+  peer.session_insert_rows(0, 0, 1);
+  peer.session_set_cell(0, 4, 0, "99");
+  deliver(second, first);
+  engine.session_undo();
+  deliver(first, second);
+  for (const replica of [engine, peer]) {
+    expect(replica.session_cell_input(0, 4, 0)).toBe("99");
+    expect(replica.session_cell_input(0, 5, 0)).toBe("");
+  }
+  engine.session_redo();
+  deliver(first, second);
+  for (const replica of [engine, peer]) {
+    expect(replica.session_cell_input(0, 4, 0)).toBe("99");
+    expect(replica.session_cell_input(0, 5, 0)).toBe("11");
+  }
+});
+
+test("simultaneous tabs survive replay and keep their own references", async () => {
+  const peer = await createPeer();
+  peer.collab_end();
+  peer.session_new();
+  const first = new RevisionQueue(engine, 0);
+  const second = new RevisionQueue(peer, 0);
+  engine.session_add_sheet();
+  engine.session_set_cell(1, 0, 0, "11");
+  peer.session_add_sheet();
+  peer.session_set_cell(1, 0, 0, "22");
+  peer.session_set_cell(0, 0, 0, "=Sheet2!A1");
+  expect(second.next()).toBeDefined();
+  const inserted = deliver(first, second);
+  const rebased = deliver(second, first);
+  expect(second.needsReplay).toBe(true);
+  const names = engine.session_sheet_names();
+  expect(new Set<string>(JSON.parse(names)).size).toBe(3);
+  expect(peer.session_sheet_names()).toBe(names);
+  peer.collab_end();
+  peer.session_new();
+  const replay = new RevisionQueue(peer, 0);
+  replay.receive(inserted);
+  replay.receive(rebased);
+  for (const replica of [engine, peer]) {
+    replica.collab_end();
+    replica.session_load_snapshot(replica.session_snapshot());
+    expect(replica.session_sheet_names()).toBe(names);
+    expect(replica.session_cell_input(1, 0, 0)).toBe("11");
+    expect(replica.session_cell_input(2, 0, 0)).toBe("22");
+    expect(replica.session_evaluate(0, "A1")).toBe("22");
+  }
+});
