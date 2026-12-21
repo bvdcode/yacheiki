@@ -4,7 +4,10 @@ import { useMatch } from "react-router-dom";
 import AppUpdatePrompt from "../../shared/AppUpdatePrompt";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import AccountHeader from "./AccountHeader";
-import { AccountToolbarContext } from "./accountToolbarContext";
+import {
+  AccountToolbarContext,
+  type WorkbookGuard,
+} from "./accountToolbarContext";
 import type { SessionStatus, SessionUser } from "./accountsApi";
 
 export type AccountPage = {
@@ -21,9 +24,13 @@ export default function AccountPageLayout({
   notice,
   catalog,
   children,
+  guard,
+  setGuard,
 }: AccountPage & {
   catalog?: ReactNode;
   children: ReactNode;
+  guard: WorkbookGuard | null;
+  setGuard: (value: WorkbookGuard | null) => void;
 }) {
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
@@ -35,9 +42,6 @@ export default function AccountPageLayout({
     setVisitedHome(true);
   }
   const showingCatalog = !!session.user && visitedHome && !sheet;
-  const [guard, setGuard] = useState<{
-    confirm: () => Promise<boolean>;
-  } | null>(null);
   return (
     <Stack
       sx={{

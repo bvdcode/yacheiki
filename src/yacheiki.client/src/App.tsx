@@ -18,6 +18,7 @@ import {
 } from "./features/accounts/accountsApi";
 import AccountPageLayout from "./features/accounts/AccountPageLayout";
 import AccountLayout from "./features/accounts/AccountLayout";
+import type { WorkbookGuard } from "./features/accounts/accountToolbarContext";
 import AdminPage from "./features/accounts/AdminPage";
 import McpConsentPage from "./features/accounts/McpConsentPage";
 import { mcpConsentPath } from "./features/accounts/mcpApi";
@@ -35,6 +36,7 @@ export default function App() {
   const navigate = useNavigate();
   const inWorkbook = !!useMatch("/documents/:id");
   const [workbookUser, setWorkbookUser] = useState<SessionUser | null>(null);
+  const [guard, setGuard] = useState<WorkbookGuard | null>(null);
   const [openIdOutcome, setOpenIdOutcome] = useState(() =>
     new URLSearchParams(search).get("openid"),
   );
@@ -68,8 +70,21 @@ export default function App() {
       </Alert>
     ) : null;
 
-  if (inWorkbook && session.data?.user && workbookUser !== session.data.user) {
-    setWorkbookUser(session.data.user);
+  const signedIn = session.data?.user;
+  const switchingAccount = Boolean(
+    inWorkbook &&
+    signedIn &&
+    workbookUser &&
+    signedIn.id !== workbookUser.id &&
+    guard?.hasPending(),
+  );
+  if (
+    inWorkbook &&
+    signedIn &&
+    !switchingAccount &&
+    workbookUser !== signedIn
+  ) {
+    setWorkbookUser(signedIn);
   } else if (!inWorkbook && workbookUser) {
     setWorkbookUser(null);
   }
@@ -98,11 +113,30 @@ export default function App() {
     );
   }
 
+  const workbookSession = switchingAccount
+    ? { ...session.data, user: null }
+    : session.data;
   const { requestToken, setupRequired } = session.data;
-  const user = session.data.user ?? (inWorkbook ? workbookUser : null);
-  const login = !session.data.user && (
+  const user = workbookSession.user ?? (inWorkbook ? workbookUser : null);
+  const login = !workbookSession.user && (
     <AccountLayout session={session.data}>
       {notice}
+      {switchingAccount && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
+            <span>
+              {t("docs.signInToKeepEdits", { username: workbookUser?.username })}
+            </span>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => setWorkbookUser(null)}
+            >
+              {t("docs.discardAndContinue")}
+            </Button>
+          </Stack>
+        </Alert>
+      )}
       <SignInForm
         key={String(setupRequired)}
         session={session.data}
@@ -115,7 +149,7 @@ export default function App() {
   }
 
   const account = {
-    session: session.data,
+    session: workbookSession,
     user,
     notice,
     onLogout: () => {
@@ -130,6 +164,8 @@ export default function App() {
           element={
             <AccountPageLayout
               catalog={<DocumentsPage {...account} />}
+              guard={guard}
+              setGuard={setGuard}
               {...account}
             >
               <Outlet />
@@ -144,7 +180,7 @@ export default function App() {
         </Route>
         <Route
           element={
-            <AccountPageLayout {...account}>
+            <AccountPageLayout {...account} guard={guard} setGuard={setGuard}>
               <Outlet />
             </AccountPageLayout>
           }

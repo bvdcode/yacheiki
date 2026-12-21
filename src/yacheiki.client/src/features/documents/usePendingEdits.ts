@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useBeforeUnload, useBlocker } from "react-router-dom";
 import { AccountToolbarContext } from "../accounts/accountToolbarContext";
@@ -74,6 +74,7 @@ export function usePendingEdits(
   const blocker = useBlocker(() => hasPendingEdits(editor));
   const guard = useMemo(
     () => ({
+      hasPending: () => hasPendingEdits(editor),
       confirm: () =>
         finishEditing(editor, store, () =>
           window.confirm(t("docs.leaveUnsaved")),
@@ -88,7 +89,7 @@ export function usePendingEdits(
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setGuard?.(guard);
     return () => setGuard?.(null);
   }, [setGuard, guard]);
