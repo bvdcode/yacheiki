@@ -1,11 +1,12 @@
 import { Alert, Button, Paper, Stack, Typography } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import PageProgress from "../../shared/PageProgress";
 import { settingsPageSurface } from "../../shared/pageLayout";
-import { readMcpConsent, saveMcpConsent } from "./mcpApi";
+import { mcpSettingsChannel, readMcpConsent, saveMcpConsent } from "./mcpApi";
 
 export default function McpConsentPage({
   requestToken,
@@ -22,6 +23,15 @@ export default function McpConsentPage({
     retry: false,
     gcTime: 0,
   });
+  const { refetch } = consent;
+  useEffect(() => {
+    if (!request) {
+      return;
+    }
+    const updates = new BroadcastChannel(mcpSettingsChannel);
+    updates.onmessage = () => void refetch();
+    return () => updates.close();
+  }, [request, refetch]);
   const complete = useMutation({
     meta: { errorTitle: "mcp.consentError" },
     mutationFn: (approved: boolean) =>

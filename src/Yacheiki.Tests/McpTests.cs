@@ -127,6 +127,12 @@ namespace Yacheiki.Tests
             }));
             foreach (JsonElement tool in descriptors)
             {
+                if (tool.TryGetProperty("outputSchema", out JsonElement schema))
+                {
+                    JsonElement result = schema.GetProperty("properties").GetProperty("result");
+                    Assert.That(result.ValueKind, Is.EqualTo(JsonValueKind.Object));
+                    Assert.That(result.TryGetProperty("type", out _), Is.True);
+                }
                 JsonElement scheme = tool.GetProperty("_meta").GetProperty("securitySchemes").EnumerateArray().Single();
                 Assert.That(scheme.GetProperty("type").GetString(), Is.EqualTo("oauth2"));
                 Assert.That(scheme.GetProperty("scopes").EnumerateArray().Single().GetString(), Is.EqualTo("spreadsheets"));

@@ -1,5 +1,6 @@
 import { fetchApi } from "../../shared/apiRequest";
 
+export const mcpSettingsChannel = "yacheiki-mcp-settings";
 export const mcpConsentPath = "/mcp/authorize";
 
 export type McpSettings = { enabled: boolean; endpoint: string };

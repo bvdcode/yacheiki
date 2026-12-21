@@ -12,7 +12,7 @@ import { enqueueSnackbar } from "notistack";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { accountActivityKey, changeAccount } from "./accountsApi";
-import { readMcpSettings } from "./mcpApi";
+import { mcpSettingsChannel, readMcpSettings } from "./mcpApi";
 
 export default function McpSettings({
   userId,
@@ -34,6 +34,9 @@ export default function McpSettings({
     mutationFn: (enabled: boolean) =>
       changeAccount("/api/auth/mcp", requestToken, "PUT", { enabled }),
     onSuccess: async () => {
+      const updates = new BroadcastChannel(mcpSettingsChannel);
+      updates.postMessage(null);
+      updates.close();
       await Promise.all([
         client.invalidateQueries({ queryKey: key }),
         client.invalidateQueries({ queryKey: accountActivityKey(userId) }),

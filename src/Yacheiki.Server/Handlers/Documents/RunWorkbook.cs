@@ -15,15 +15,15 @@ using Yacheiki.Server.Models.Requests;
 namespace Yacheiki.Server.Handlers.Documents
 {
     internal record RunWorkbook(Guid UserId, Guid DocumentId, long? ExpectedRevision, JsonElement Action)
-        : IRequest<WorkbookResult>;
+        : IRequest<WorkbookResult<JsonElement>>;
 
-    internal class RunWorkbookHandler(IMediator mediator, RecalcEngine engine) : IRequestHandler<RunWorkbook, WorkbookResult>
+    internal class RunWorkbookHandler(IMediator mediator, RecalcEngine engine) : IRequestHandler<RunWorkbook, WorkbookResult<JsonElement>>
     {
         private const int MaxHistoryCharacters = 32 * 1024 * 1024;
         private const string Conflict = "Document changed. Read it again before editing.";
         private const string Missing = "Document not found or access denied.";
 
-        public async Task<WorkbookResult> Handle(RunWorkbook request, CancellationToken ct)
+        public async Task<WorkbookResult<JsonElement>> Handle(RunWorkbook request, CancellationToken ct)
         {
             DocumentState state = await ReadAsync(request, null, ct);
             long revision = state.Document.Revision;
