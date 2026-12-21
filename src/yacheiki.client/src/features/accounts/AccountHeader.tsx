@@ -21,6 +21,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
+import { releaseVersion } from "../../shared/releaseVersion";
 import {
   changeAccount,
   sessionKey,
@@ -53,8 +54,6 @@ export default function AccountHeader({
   const navigate = useNavigate();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const open = anchor !== null;
-  const version: string | undefined = import.meta.env.VITE_APP_VERSION;
-  const releaseVersion = version && version !== "0.0.0-dev" ? version : null;
   const versionLabel = releaseVersion
     ? `v${releaseVersion}`
     : import.meta.env.DEV

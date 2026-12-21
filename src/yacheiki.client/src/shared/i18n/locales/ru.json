@@ -1,5 +1,9 @@
 {
   "appName": "Yacheiki",
+  "pwa": {
+    "updateAvailable": "Доступна новая версия Yacheiki.",
+    "update": "Обновить"
+  },
   "common": {
     "apply": "Применить",
     "back": "Назад",

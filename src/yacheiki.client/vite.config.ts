@@ -15,6 +15,19 @@ const config = defineConfig({
   plugins: [
     react(),
     {
+      name: "release-version",
+      generateBundle() {
+        const version = process.env.VITE_APP_VERSION;
+        if (version) {
+          this.emitFile({
+            type: "asset",
+            fileName: "version.txt",
+            source: version,
+          });
+        }
+      },
+    },
+    {
       name: "version-opencalc",
       transformIndexHtml() {
         const core = "/opencalc/editor.core.js";

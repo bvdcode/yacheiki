@@ -2,6 +2,7 @@
   "id": "/",
   "name": "Yacheiki",
   "start_url": "/",
+  "display": "standalone",
   "icons": [
     {
       "src": "/icons/yacheiki-192.png",

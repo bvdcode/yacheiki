@@ -1,6 +1,7 @@
 import { Box, Container, Stack } from "@mui/material";
 import { useState, type ReactNode } from "react";
 import { useMatch } from "react-router-dom";
+import AppUpdatePrompt from "../../shared/AppUpdatePrompt";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import AccountHeader from "./AccountHeader";
 import { AccountToolbarContext } from "./accountToolbarContext";
@@ -45,6 +46,7 @@ export default function AccountPageLayout({
         display: session.user ? "flex" : "none",
       }}
     >
+      {session.user && <AppUpdatePrompt confirm={guard?.confirm} />}
       {session.user && (
         <AccountHeader
           session={session}
