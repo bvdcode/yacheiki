@@ -101,6 +101,23 @@
     },
     "scrollSpeed": "Scroll speed"
   },
+  "mcp": {
+    "title": "MCP",
+    "enable": "Enable MCP",
+    "endpoint": "MCP server URL",
+    "copy": "Copy URL",
+    "copied": "MCP URL copied.",
+    "copyError": "Could not copy the MCP URL.",
+    "saveError": "Could not save MCP settings.",
+    "consentError": "Could not open the connection request.",
+    "connect": "Connect {{name}} to Yacheiki?",
+    "access": "This client can read spreadsheets you have access to and create new ones. In spreadsheets you can edit, it can change data and remove cells, rows, columns and sheets.",
+    "disabled": "Enable MCP in your profile to connect this client.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "disconnect": "Disconnect",
+    "disconnectError": "Could not disconnect the MCP client."
+  },
   "security": {
     "password": "Password",
     "active": "Active sessions",

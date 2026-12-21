@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { settingsPageSurface } from "../../shared/pageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import LanguageSettings from "./LanguageSettings";
+import McpSettings from "./McpSettings";
 import PreferenceSelect from "./PreferenceSelect";
 import SecuritySettings from "./SecuritySettings";
 import TimeZoneSettings from "./TimeZoneSettings";
@@ -27,6 +28,7 @@ export default function ProfilePage({ session, user }: Props) {
   const { t } = useTranslation();
   usePageTitle(t("auth.profileSettings"));
   const appearanceId = useId();
+  const mcpId = useId();
   const securityId = useId();
   const { preferences, changePreference } = useUserPreferences();
   const [speed, setSpeed] = useState<number>();
@@ -128,6 +130,14 @@ export default function ProfilePage({ session, user }: Props) {
               </Typography>
             </Stack>
           </Stack>
+        </Stack>
+        <Divider />
+
+        <Stack component="section" aria-labelledby={mcpId} spacing={1.5}>
+          <Typography component="h2" variant="h6" id={mcpId}>
+            {t("mcp.title")}
+          </Typography>
+          <McpSettings userId={user.id} requestToken={session.requestToken} />
         </Stack>
         <Divider />
 

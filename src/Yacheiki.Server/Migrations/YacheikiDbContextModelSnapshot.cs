@@ -18,7 +18,7 @@ namespace Yacheiki.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261217002100_Initial";
+        public override string LastMigrationId => "20261221012113_AddMcpSessions";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -68,6 +68,14 @@ namespace Yacheiki.Server.Migrations
 
                     b.Property<IPAddress>("IpAddress")
                         .HasColumnType("inet");
+
+                    b.Property<string>("McpClientName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid?>("McpRefreshTokenId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Method")
                         .HasColumnType("integer");
@@ -355,6 +363,10 @@ namespace Yacheiki.Server.Migrations
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("boolean")
                         .HasColumnName("is_admin");
+
+                    b.Property<Guid?>("McpRevision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
 
                     b.Property<string>("NormalizedUsername")
                         .IsRequired()

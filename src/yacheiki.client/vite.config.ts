@@ -72,6 +72,8 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api": { ...upstream, ws: true },
         "/health": upstream,
+        "/oauth/": upstream,
+        "/.well-known/oauth-": upstream,
       },
     },
   };

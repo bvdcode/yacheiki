@@ -11,6 +11,7 @@ namespace Yacheiki.Server.Models.Dto
         public SignInMethod Method { get; init; }
         public string? IpAddress { get; init; }
         public string? UserAgent { get; init; }
+        public string? McpClientName { get; init; }
         public bool IsCurrent { get; init; }
     }
 }

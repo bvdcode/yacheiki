@@ -13,6 +13,7 @@ namespace Yacheiki.Server
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
             builder.Services.AddAccounts();
+            builder.Services.AddYacheikiMcp();
             builder.Services.AddControllersWithViews();
             builder.Services.AddHealthChecks();
             builder.Services.AddMediator();
@@ -26,11 +27,14 @@ namespace Yacheiki.Server
             app.UseDefaultFiles();
             app.UseStaticFiles();
             app.UseRouting();
+            app.UseMcpOriginValidation();
             app.UseAuthentication();
             app.UseRateLimiter();
             app.UseAuthorization();
             app.UseWhen(CompressDocumentAttribute.AppliesTo, branch => branch.UseResponseCompression());
             app.MapControllers();
+            app.MapYacheikiMcp();
+            app.MapFallbackToFile(Mcp.McpRoutes.ConsentPage, "index.html");
             app.MapHub<DocumentHub>("/api/documents/live", options => options.CloseOnAuthenticationExpiration = true);
             app.MapHealthChecks("/health");
             app.MapFallbackToFile("/documents/{id:guid}", "index.html");

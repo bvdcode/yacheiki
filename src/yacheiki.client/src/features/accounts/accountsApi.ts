@@ -36,7 +36,8 @@ export type OpenIdSettingsInput = Omit<OpenIdSettings, "hasClientSecret"> & {
 export type AccountSession = {
   id: string;
   signedInAt: string;
-  method: 0 | 1;
+  method: 0 | 1 | 2;
+  mcpClientName: string | null;
   ipAddress: string | null;
   userAgent: string | null;
   isCurrent: boolean;

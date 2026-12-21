@@ -35,9 +35,21 @@ Open [Yacheiki](http://localhost:5080) and create the first administrator before
 
 For development, start `dotnet run --project src/Yacheiki.Server`. In another terminal, run `npm ci` and `npm run dev` in `src/yacheiki.client`. Vite proxies HTTP and SignalR to the server.
 
+## MCP
+
+Enable MCP in your profile, copy the server URL and add it to a Streamable HTTP client with OAuth and dynamic client registration. Review the client name and callback address before allowing access. The endpoint is `/api/mcp`. Use HTTPS except on loopback. Forward the public Host and X-Forwarded-Proto through the trusted reverse proxy and route `/.well-known/`, `/oauth/`, `/mcp/` and `/api/` to Yacheiki.
+
+Access tokens last one hour. Each successful refresh rotates the refresh token and renews the session for 90 days. Clients must store the replacement refresh token. Disconnect one client under **Profile → Security → Active sessions**, or disable MCP to revoke all connections. Keep the same PostgreSQL database and public URL when replacing the container.
+
+- Find spreadsheets with `list_documents`, inspect permissions with `get_document`, create private spreadsheets with `create_document` and rename your own with `rename_document`.
+- Use `list_sheets`, then `read_range` with an A1 range or `find_cells` for a text search. Reads return displayed values and original inputs, including formulas on unprotected sheets. Blank cells are omitted.
+- Use `write_cells` with address/input pairs or `clear_range` for up to 1,000 cells at a time. Sheet tools add, rename, duplicate and delete sheets. Row and column tools insert or delete up to 1,000 rows or columns starting at a one-based position.
+
+Pass the last returned revision as `expectedRevision` for sheet and cell changes. Each successful edit commits one journal batch. If the revision changed, read the affected cells again before editing. The server enforces the signed-in user's document permissions. MCP does not manage sharing or delete workbooks.
+
 ## Collaboration
 
-The browser loads the [ReCalc editor and WebAssembly engine](https://github.com/bvdcode/ReCalc/releases) from the application origin. The client installs one versioned release archive with the editor, engine, TypeScript declarations, icons, fonts and licenses. The npm lockfile pins the archive URL and integrity hash. The server requires no separate calculation process.
+The browser loads the [ReCalc editor and WebAssembly engine](https://github.com/bvdcode/ReCalc/releases) from the application origin. The client installs one versioned release archive with the editor, engine, TypeScript declarations, icons, fonts and licenses. The npm lockfile pins the archive URL and integrity hash. The same engine runs in an isolated Node.js process for each MCP workbook operation. The Docker image includes the runtime.
 
 Each workbook has an ordered PostgreSQL journal. A client submits a batch with the revision it edited. The server checks access and commits the next revision and the batch in one transaction. Retries of the same batch return the original acknowledgement. SignalR announces committed revisions to participants. Clients read missing batches in order and use ReCalc to rebase pending edits after a conflict. Concurrent structural edits trigger a replay after pending changes are acknowledged. Replay resets the local undo history.
 

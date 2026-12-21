@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace Yacheiki.Server.Handlers.Auth
 {
-    internal class PreferenceWriteStrategy(YacheikiDbContext db)
+    internal class AccountWriteStrategy(YacheikiDbContext db)
         : ExecutionStrategy(db, maxRetryCount: 3, maxRetryDelay: TimeSpan.FromMilliseconds(100))
     {
         protected override bool ShouldRetryOn(Exception exception)

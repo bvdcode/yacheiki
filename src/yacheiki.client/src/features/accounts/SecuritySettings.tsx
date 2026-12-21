@@ -114,6 +114,7 @@ export default function SecuritySettings({
         <AccountActivityDialog
           key={dialog}
           mode={dialog}
+          requestToken={session.requestToken}
           userId={user.id}
           onClose={() => setDialog(null)}
         />

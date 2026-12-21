@@ -19,6 +19,8 @@ import {
 import AccountPageLayout from "./features/accounts/AccountPageLayout";
 import AccountLayout from "./features/accounts/AccountLayout";
 import AdminPage from "./features/accounts/AdminPage";
+import McpConsentPage from "./features/accounts/McpConsentPage";
+import { mcpConsentPath } from "./features/accounts/mcpApi";
 import ProfilePage from "./features/accounts/ProfilePage";
 import SignInForm from "./features/accounts/SignInForm";
 import UserPreferencesProvider from "./features/accounts/UserPreferencesProvider";
@@ -147,6 +149,10 @@ export default function App() {
             </AccountPageLayout>
           }
         >
+          <Route
+            path={mcpConsentPath}
+            element={<McpConsentPage requestToken={requestToken} />}
+          />
           <Route
             path="/profile"
             element={<ProfilePage session={session.data} user={user} />}

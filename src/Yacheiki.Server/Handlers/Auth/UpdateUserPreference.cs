@@ -19,7 +19,7 @@ namespace Yacheiki.Server.Handlers.Auth
                 return Task.FromResult(PreferenceUpdateResult.Invalid);
             }
 
-            return new PreferenceWriteStrategy(db).ExecuteAsync(async cancellationToken =>
+            return new AccountWriteStrategy(db).ExecuteAsync(async cancellationToken =>
             {
                 db.ChangeTracker.Clear();
                 User? user = await db.Users.SingleOrDefaultAsync(user => user.Id == request.UserId, cancellationToken);

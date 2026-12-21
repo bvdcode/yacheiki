@@ -20,7 +20,13 @@ COPY yacheiki.client/ yacheiki.client/
 ARG BUILD_VERSION=0.0.0-dev
 RUN VITE_APP_VERSION="$BUILD_VERSION" dotnet publish Yacheiki.Server/Yacheiki.Server.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false /p:Version="$BUILD_VERSION"
 
+FROM node:26-bookworm-slim AS runtime-node
+
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=runtime-node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 LABEL org.opencontainers.image.title="Yacheiki" \
       org.opencontainers.image.licenses="MIT"

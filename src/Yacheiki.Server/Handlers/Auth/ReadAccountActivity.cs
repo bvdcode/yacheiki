@@ -30,6 +30,7 @@ namespace Yacheiki.Server.Handlers.Auth
                 Method = item.Method,
                 IpAddress = item.IpAddress?.ToString(),
                 UserAgent = item.UserAgent,
+                McpClientName = item.McpClientName,
                 IsCurrent = item.Id == request.CurrentSessionId,
             };
         }

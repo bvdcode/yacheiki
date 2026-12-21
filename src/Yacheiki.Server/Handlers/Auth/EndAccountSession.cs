@@ -12,8 +12,12 @@ namespace Yacheiki.Server.Handlers.Auth
 
     internal class EndAccountSessionHandler(YacheikiDbContext db, DocumentPresence presence) : IRequestHandler<EndAccountSession, bool>
     {
-        public async Task<bool> Handle(EndAccountSession request, CancellationToken ct)
+        public Task<bool> Handle(EndAccountSession request, CancellationToken ct)
+            => new AccountWriteStrategy(db).ExecuteAsync(token => ApplyAsync(request, token), ct);
+
+        private async Task<bool> ApplyAsync(EndAccountSession request, CancellationToken ct)
         {
+            db.ChangeTracker.Clear();
             AccountSession? session = await db.AccountSessions.SingleOrDefaultAsync(item =>
                 item.UserId == request.UserId && item.Id == request.Id
                 && (request.Method == null || item.Method == request.Method), ct);

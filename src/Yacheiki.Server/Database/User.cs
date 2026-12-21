@@ -27,6 +27,9 @@ namespace Yacheiki.Server.Database
         public bool IsAdmin { get; set; }
 
         [ConcurrencyCheck]
+        public Guid? McpRevision { get; set; }
+
+        [ConcurrencyCheck]
         public Dictionary<string, string>? Preferences { get; set; }
     }
 }

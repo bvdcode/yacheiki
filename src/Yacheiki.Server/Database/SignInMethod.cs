@@ -7,5 +7,6 @@ namespace Yacheiki.Server.Database
     {
         Password,
         OpenId,
+        Mcp,
     }
 }
