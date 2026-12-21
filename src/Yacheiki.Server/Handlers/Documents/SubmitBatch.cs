@@ -23,19 +23,25 @@ namespace Yacheiki.Server.Handlers.Documents
         {
             BatchInput input = request.Input;
             string operations = input.Operations.GetRawText();
+            IQueryable<DocumentBatch> previous = db.DocumentBatches.AsNoTracking().Where(batch => batch.DocumentId == request.Id
+                && batch.AuthorId == request.UserId && batch.ClientId == input.ClientId && batch.Sequence == input.Sequence);
             IQueryable<Document> writable = db.Documents.ForUser(request.UserId, write: true).Where(d => d.Id == request.Id);
-            long? current = await writable.Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
-            if (current is null)
+            var state = await writable.Select(document => new
+            {
+                document.Revision,
+                Previous = previous.FirstOrDefault(),
+            }).SingleOrDefaultAsync(ct);
+            if (state is null)
             {
                 return null;
             }
-            if (current != input.BaseRevision)
+            if (state.Previous is not null || state.Revision != input.BaseRevision)
             {
-                return await PreviousAsync(request, operations, ct) ?? Conflict;
+                return Acknowledge(state.Previous, operations);
             }
 
-            long revision = current.Value + 1;
-            Document document = new(request.Id) { Revision = current.Value };
+            long revision = state.Revision + 1;
+            Document document = new(request.Id) { Revision = state.Revision };
             db.Attach(document);
             document.Revision = revision;
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
@@ -47,17 +53,13 @@ namespace Yacheiki.Server.Handlers.Documents
             {
                 logger.LogDebug("Revision advanced while committing to {DocumentId}", request.Id);
                 await transaction.RollbackAsync(ct);
-                return await PreviousAsync(request, operations, ct) ?? Conflict;
+                return Acknowledge(await previous.SingleOrDefaultAsync(ct), operations);
             }
 
             // The document row is now locked until commit. A revocation may have won that lock.
             if (!await writable.AnyAsync(ct))
             {
                 return null;
-            }
-            if (await PreviousAsync(request, operations, ct) is long previous)
-            {
-                return previous;
             }
             db.DocumentBatches.Add(new()
             {
@@ -71,17 +73,7 @@ namespace Yacheiki.Server.Handlers.Documents
             return revision;
         }
 
-        private async Task<long?> PreviousAsync(SubmitBatch request, string operations, CancellationToken ct)
-        {
-            BatchInput input = request.Input;
-            var previous = await db.DocumentBatches.Where(b => b.DocumentId == request.Id && b.AuthorId == request.UserId
-                    && b.ClientId == input.ClientId && b.Sequence == input.Sequence)
-                .Select(b => new { b.Revision, b.Operations }).SingleOrDefaultAsync(ct);
-            if (previous is null)
-            {
-                return null;
-            }
-            return previous.Operations == operations ? previous.Revision : Conflict;
-        }
+        private static long Acknowledge(DocumentBatch? previous, string operations)
+            => previous is not null && previous.Operations == operations ? previous.Revision : Conflict;
     }
 }

@@ -33,7 +33,6 @@ export function synchronize(
   let refresh = true;
   let announced = 0;
   let busy = false;
-  let stopped = false;
   let retryAt = 0;
   let connected = false;
   let started = false;
@@ -159,7 +158,7 @@ export function synchronize(
   }
 
   async function tick() {
-    if (stopped || signal.aborted || busy || Date.now() < retryAt) {
+    if (signal.aborted || busy || Date.now() < retryAt) {
       return;
     }
     const state = store.getState();
@@ -201,9 +200,6 @@ export function synchronize(
         retryAt = Date.now() + retryDelay;
         refreshSession();
       } else {
-        stopped = true;
-        window.clearInterval(timer);
-        disconnect();
         editor.setReadOnly(true);
         status(
           (!started && store.getState().status === "locked") ||
@@ -212,6 +208,7 @@ export function synchronize(
             ? "denied"
             : "error",
         );
+        stop();
       }
     } finally {
       busy = false;
@@ -242,10 +239,11 @@ export function synchronize(
     },
   );
   const timer = window.setInterval(() => void tick(), editDelay);
-  void tick();
-  return () => {
+  function stop() {
     controller.abort();
     window.clearInterval(timer);
     disconnect();
-  };
+  }
+  void tick();
+  return stop;
 }

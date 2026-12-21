@@ -73,6 +73,28 @@ namespace Yacheiki.Tests
         }
 
         [Test]
+        public async Task ConcurrentRetriesOfTheSamePacketAcknowledgeOneRevision()
+        {
+            await using YacheikiFactory factory = new();
+            using HttpClient browser = factory.CreateBrowser();
+            (JsonElement session, string path) = await CreateDocumentAsync(browser);
+            object packet = Edit(Guid.NewGuid(), 0, 7);
+            Task<HttpResponseMessage> SubmitAsync() => SendAsync(browser, session, HttpMethod.Post, $"{path}/batches", packet);
+
+            factory.DocumentSave.BeforeRevisionWrite = async () =>
+            {
+                using HttpResponseMessage first = await SubmitAsync();
+                first.EnsureSuccessStatusCode();
+            };
+            using HttpResponseMessage retry = await SubmitAsync();
+            retry.EnsureSuccessStatusCode();
+            Assert.That((await retry.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("revision").GetInt64(), Is.EqualTo(1));
+            DocumentState? state = await browser.GetFromJsonAsync<DocumentState>(path);
+            Assert.That(state!.Document.Revision, Is.EqualTo(1));
+            Assert.That(state.Batches.Single().Revision, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task ImportedWorkbookKeepsItsBaseSnapshotAndPagesLaterChanges()
         {
             await using YacheikiFactory factory = new();

@@ -9,6 +9,11 @@ type Participant = Member & { hue: number; cursor: Cursor };
 export type Collaborator = Member & { color: string; jump(): void };
 type Position = { sheet: number; selection: [number, number, number, number] };
 type Marker = Collaborator & Position;
+type PresenceSession = {
+  connection: HubConnection;
+  joined: boolean;
+  pending?: Cursor;
+};
 
 export type PresenceEditor = {
   state: { sheet: number };
@@ -36,12 +41,9 @@ export function trackPresence(
   display: (members: Collaborator[]) => void,
 ) {
   const roster = editor.collabRoster;
-  let connected: HubConnection | undefined;
+  let session: PresenceSession | undefined;
   let ready = false;
-  let joined = false;
-  let generation = 0;
   let jumpTarget: string | undefined;
-  let pending: Cursor | undefined;
   let timer: number | undefined;
   let frame: number | undefined;
 
@@ -68,7 +70,7 @@ export function trackPresence(
   }
 
   function replace(members: Participant[]) {
-    if (!connected || !ready) {
+    if (!session || !ready) {
       return;
     }
     roster.clear();
@@ -93,7 +95,7 @@ export function trackPresence(
 
   function move(id: string, cursor: Cursor) {
     const member = roster.get(id);
-    if (connected && member) {
+    if (session && member) {
       roster.set(id, { ...member, ...position(cursor) });
       repaint();
     }
@@ -101,44 +103,45 @@ export function trackPresence(
 
   function send() {
     timer = undefined;
-    if (!connected || !joined || !pending) {
+    const current = session;
+    if (!current?.joined || !current.pending) {
       return;
     }
-    const current = generation;
-    const cursor = pending;
-    pending = undefined;
-    void connected.send("MoveCursor", cursor).catch(() => retry(current));
+    const cursor = current.pending;
+    current.pending = undefined;
+    void current.connection
+      .send("MoveCursor", cursor)
+      .catch(() => retry(current));
     timer = window.setTimeout(send, cursorInterval);
   }
 
   const unsubscribe = editor.on("selectionChanged", ({ sheet, range }) => {
-    if (connected && ready) {
+    if (session && ready) {
       jumpTarget = undefined;
-      pending = { sheet, ...range };
+      session.pending = { sheet, ...range };
       if (timer === undefined) {
         send();
       }
     }
   });
 
-  function retry(current: number) {
-    if (current === generation) {
-      void connected?.stop();
+  function retry(current: PresenceSession) {
+    if (session === current) {
+      void current.connection.stop();
     }
   }
 
   function join() {
-    if (!connected || !ready) {
+    const current = session;
+    if (!current || !ready) {
       return;
     }
-    const current = generation;
     const cursor = { sheet: editor.state.sheet, ...editor.selRect() };
-    pending = undefined;
-    void connected
+    void current.connection
       .invoke<boolean>("JoinDocument", documentId, cursor)
       .then((accepted) => {
-        if (generation === current && accepted) {
-          joined = true;
+        if (session === current && accepted) {
+          current.joined = true;
           send();
         }
       })
@@ -146,11 +149,8 @@ export function trackPresence(
   }
 
   function offline() {
-    generation++;
-    connected = undefined;
+    session = undefined;
     jumpTarget = undefined;
-    joined = false;
-    pending = undefined;
     window.clearTimeout(timer);
     timer = undefined;
     if (roster.size) {
@@ -166,7 +166,7 @@ export function trackPresence(
       connection.on("CursorMoved", move);
     },
     online(connection: HubConnection) {
-      connected = connection;
+      session = { connection, joined: false };
       join();
     },
     loaded() {

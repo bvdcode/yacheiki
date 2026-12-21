@@ -130,6 +130,35 @@ test("reconnection clears the old roster and announces the current sheet", async
   presence.dispose();
 });
 
+test("an old join cannot send a cursor on the reconnected session", async () => {
+  const { presence, connection, join, send, select } = setup();
+  let acceptOld!: (accepted: boolean) => void;
+  let acceptCurrent!: (accepted: boolean) => void;
+  const old = new Promise<boolean>((resolve) => {
+    acceptOld = resolve;
+  });
+  const current = new Promise<boolean>((resolve) => {
+    acceptCurrent = resolve;
+  });
+  join.mockReturnValueOnce(old).mockReturnValueOnce(current);
+  presence.loaded();
+  presence.offline();
+  presence.online(connection);
+  select({ sheet: 2, range });
+
+  acceptOld(true);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(send).not.toHaveBeenCalled();
+
+  acceptCurrent(true);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(send).toHaveBeenCalledExactlyOnceWith("MoveCursor", {
+    ...cursor,
+    sheet: 2,
+  });
+  presence.dispose();
+});
+
 test("participant labels keep white text legible across all assigned hues", () => {
   for (let hue = 0; hue < 360; hue++) {
     expect(
