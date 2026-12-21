@@ -66,16 +66,9 @@ namespace Yacheiki.Tests
             Assert.That(state.Batches.Select(b => b.Revision), Is.EqualTo(new long[] { 1, 2 }));
             Assert.That((await browser.GetFromJsonAsync<DocumentState>($"{path}?after=1"))!.Batches.Single().Revision, Is.EqualTo(2));
 
-            byte[] snapshot = EmptyWorkbook;
             using HttpResponseMessage stale = await SendAsync(browser, session, HttpMethod.Put,
-                $"{path}/snapshot", new { revision = 1, snapshot });
+                $"{path}/snapshot", new { revision = 1 });
             Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            using HttpResponseMessage saved = await SendAsync(browser, session, HttpMethod.Put,
-                $"{path}/snapshot", new { revision = 2, snapshot });
-            saved.EnsureSuccessStatusCode();
-            DocumentState? reopened = await browser.GetFromJsonAsync<DocumentState>(path);
-            Assert.That(reopened!.Snapshot, Is.EqualTo(snapshot));
-            Assert.That(reopened.Batches, Is.Empty);
             Assert.That((await browser.GetFromJsonAsync<DocumentState>($"{path}?after=0"))!.Batches, Has.Length.EqualTo(2));
         }
 
@@ -123,8 +116,8 @@ namespace Yacheiki.Tests
                 $"{path}/batches", Edit(Guid.NewGuid(), 0, 7));
             write.EnsureSuccessStatusCode();
             byte[] snapshot = """{"schemaVersion":1,"sheets":[{"name":"Sheet1"}]}"""u8.ToArray();
-            using HttpResponseMessage invalid = await SendAsync(browser, session, HttpMethod.Put,
-                $"{path}/snapshot", new { revision = 1, snapshot });
+            using HttpResponseMessage invalid = await SendAsync(browser, session, HttpMethod.Post,
+                "/api/documents", new { title = "Invalid", snapshot });
             Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             object[] operations = [new { op = new { batch = Array.Empty<object>() } }];
             using HttpResponseMessage missingTables = await SendAsync(browser, session, HttpMethod.Post,

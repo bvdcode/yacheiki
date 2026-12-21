@@ -2,6 +2,9 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol;
+using System.Runtime.CompilerServices;
+using Yacheiki.Server.Models;
 using Yacheiki.Server.Models.Dto;
 
 namespace Yacheiki.Server.Handlers.Documents
@@ -22,6 +25,50 @@ namespace Yacheiki.Server.Handlers.Documents
                 CanEdit = d.OwnerId == userId || d.Members.Any(m => m.UserId == userId && m.CanEdit),
                 Revision = d.Revision, Modified = d.UpdatedAt,
             });
+
+        public static Task<DocumentState?> ReadStateAsync(this YacheikiDbContext db, Guid userId, Guid id,
+            bool includeSnapshot, CancellationToken ct)
+            => db.Documents.ForUser(userId).Where(document => document.Id == id).Summaries(userId)
+                .Join(db.Documents, summary => summary.Id, document => document.Id,
+                    (summary, document) => new DocumentState(summary,
+                        includeSnapshot ? document.Snapshot : null,
+                        includeSnapshot ? document.SnapshotRevision : 0, Array.Empty<BatchDto>()))
+                .SingleOrDefaultAsync(ct);
+
+        public static IQueryable<BatchDto> Batches(this YacheikiDbContext db, Guid id, long after, long through)
+            => db.DocumentBatches.Where(batch => batch.DocumentId == id && batch.Revision > after && batch.Revision <= through)
+                .OrderBy(batch => batch.Revision).Select(batch => new BatchDto
+                {
+                    Id = batch.Id, Revision = batch.Revision, ClientId = batch.ClientId,
+                    Sequence = batch.Sequence, Operations = batch.Operations,
+                });
+
+        public static async IAsyncEnumerable<BatchDto> ReplayAsync(this YacheikiDbContext db, Guid userId,
+            DocumentState state, [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            Guid id = state.Document.Id;
+            long revision = state.SnapshotRevision;
+            long target = state.Document.Revision;
+            if (revision == target)
+            {
+                yield break;
+            }
+
+            IQueryable<Document> readable = db.Documents.ForUser(userId).Where(document => document.Id == id);
+            IQueryable<BatchDto> batches = db.Batches(id, revision, target).Where(_ => readable.Any());
+            await foreach (BatchDto batch in batches.AsAsyncEnumerable().WithCancellation(ct))
+            {
+                if (batch.Revision != ++revision)
+                {
+                    throw new McpException("Incomplete workbook history.");
+                }
+                yield return batch;
+            }
+            if (revision != target)
+            {
+                throw new McpException("Incomplete workbook history.");
+            }
+        }
 
         public static async Task<string[]> AudienceAsync(this YacheikiDbContext db, Guid id, CancellationToken ct)
         {

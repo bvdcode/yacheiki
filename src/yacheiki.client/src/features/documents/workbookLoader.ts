@@ -10,8 +10,8 @@ export async function loadWorkbook(
   signal: AbortSignal,
 ) {
   const previous = store.getState();
-  const reset = !previous.queue || previous.replay;
-  let queue = reset ? undefined : previous.queue;
+  const reset = !previous.queue;
+  let queue = previous.queue;
   let snapshotRevision = previous.snapshotRevision;
   let state: DocumentState;
   const engine = editor.wasmApi();
@@ -59,7 +59,6 @@ export async function loadWorkbook(
   store.setState({
     document,
     queue,
-    replay: false,
     ...(reset && { snapshotRevision }),
   });
 }

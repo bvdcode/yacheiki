@@ -12,6 +12,7 @@ namespace Yacheiki.Server.Mcp
     internal class RecalcEngine(IWebHostEnvironment environment, ILogger<RecalcEngine> logger) : IDisposable
     {
         private readonly SemaphoreSlim capacity = new(2);
+        private static readonly byte[] NewLine = "\n"u8.ToArray();
         private readonly string package = Path.Combine(environment.IsDevelopment()
             ? Path.GetFullPath("../yacheiki.client/public", environment.ContentRootPath)
             : environment.WebRootPath, "opencalc", "pkg");
@@ -29,9 +30,9 @@ namespace Yacheiki.Server.Mcp
                 timeout.CancelAfter(TimeSpan.FromSeconds(30));
                 var payload = new
                 {
-                    state.Snapshot, state.SnapshotRevision, editing, clientId, batches, action,
+                    state.Snapshot, state.SnapshotRevision, editing, clientId, action,
                 };
-                return await ExecuteAsync(payload, timeout.Token);
+                return await ExecuteAsync(payload, batches, timeout.Token);
             }
             catch (OperationCanceledException error) when (!ct.IsCancellationRequested)
             {
@@ -44,7 +45,7 @@ namespace Yacheiki.Server.Mcp
             }
         }
 
-        private async Task<EngineResult> ExecuteAsync(object payload, CancellationToken ct)
+        private async Task<EngineResult> ExecuteAsync(object payload, IAsyncEnumerable<BatchDto> batches, CancellationToken ct)
         {
             ProcessStartInfo start = new("node")
             {
@@ -61,7 +62,14 @@ namespace Yacheiki.Server.Mcp
             {
                 Task errors = process.StandardError.BaseStream.CopyToAsync(Stream.Null, ct);
                 Task<string> output = process.StandardOutput.ReadToEndAsync(ct);
-                await JsonSerializer.SerializeAsync(process.StandardInput.BaseStream, payload, JsonSerializerOptions.Web, ct);
+                Stream input = process.StandardInput.BaseStream;
+                await JsonSerializer.SerializeAsync(input, payload, JsonSerializerOptions.Web, ct);
+                await input.WriteAsync(NewLine, ct);
+                await foreach (BatchDto batch in batches.WithCancellation(ct))
+                {
+                    await JsonSerializer.SerializeAsync(input, batch, JsonSerializerOptions.Web, ct);
+                    await input.WriteAsync(NewLine, ct);
+                }
                 process.StandardInput.Close();
                 await process.WaitForExitAsync(ct);
                 await errors;

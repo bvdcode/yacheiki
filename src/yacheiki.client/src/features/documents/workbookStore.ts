@@ -18,7 +18,6 @@ type WorkbookState = {
   status: SyncState;
   connection: "connecting" | "online" | "offline";
   snapshotRevision: number;
-  replay: boolean;
 };
 
 export function createWorkbookStore() {
@@ -26,7 +25,6 @@ export function createWorkbookStore() {
     status: "loading",
     connection: "connecting",
     snapshotRevision: 0,
-    replay: false,
   }));
 }
 

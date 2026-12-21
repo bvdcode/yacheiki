@@ -18,28 +18,13 @@ namespace Yacheiki.Server.Handlers.Documents
 
         public async Task<DocumentState?> Handle(ReadDocument request, CancellationToken ct)
         {
-            IQueryable<Document> query = db.Documents.ForUser(request.UserId).Where(d => d.Id == request.Id);
-            bool initial = request.After is null;
-            var state = await query.Summaries(request.UserId)
-                .Join(db.Documents, summary => summary.Id, d => d.Id, (summary, d) => new
-                {
-                    Document = summary,
-                    Snapshot = initial ? d.Snapshot : null,
-                    SnapshotRevision = initial ? d.SnapshotRevision : 0,
-                }).SingleOrDefaultAsync(ct);
+            DocumentState? state = await db.ReadStateAsync(request.UserId, request.Id, request.After is null, ct);
             if (state is null)
             {
                 return null;
             }
-            DocumentDto document = state.Document;
             long after = request.After ?? state.SnapshotRevision;
-            var history = db.DocumentBatches
-                .Where(batch => batch.DocumentId == request.Id && batch.Revision > after && batch.Revision <= document.Revision)
-                .OrderBy(batch => batch.Revision).Take(PageSize).Select(batch => new BatchDto
-                {
-                    Id = batch.Id, Revision = batch.Revision, ClientId = batch.ClientId,
-                    Sequence = batch.Sequence, Operations = batch.Operations,
-                }).AsAsyncEnumerable();
+            var history = db.Batches(request.Id, after, state.Document.Revision).Take(PageSize).AsAsyncEnumerable();
             List<BatchDto> batches = [];
             int remaining = PageCharacterBudget;
             await foreach (BatchDto batch in history.WithCancellation(ct))
@@ -51,7 +36,7 @@ namespace Yacheiki.Server.Handlers.Documents
                     break;
                 }
             }
-            return new(document, state.Snapshot, state.SnapshotRevision, [.. batches]);
+            return state with { Batches = [.. batches] };
         }
     }
 }

@@ -3,7 +3,7 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { text } from "node:stream/consumers";
+import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
 const maxRows = 1_048_576;
@@ -24,7 +24,7 @@ function check(valid, message) {
   }
 }
 
-function open({ snapshot, snapshotRevision, clientId, batches }) {
+function open({ snapshot, snapshotRevision, clientId }) {
   check(engine.protocol_version() === 13, "Unsupported workbook protocol.");
   if (snapshot) {
     engine.session_load_snapshot(Buffer.from(snapshot, "base64"));
@@ -36,10 +36,11 @@ function open({ snapshot, snapshotRevision, clientId, batches }) {
     16,
   );
   engine.collab_begin(participant, snapshotRevision);
-  for (const batch of batches) {
-    for (const op of JSON.parse(batch.operations)) {
-      engine.collab_receive(JSON.stringify(op), batch.revision);
-    }
+}
+
+function apply({ operations, revision }) {
+  for (const op of JSON.parse(operations)) {
+    engine.collab_receive(JSON.stringify(op), revision);
   }
 }
 
@@ -257,7 +258,14 @@ function run(action) {
 }
 
 function processWorkbook(payload) {
-  open(payload);
+  if (payload.action.kind === "snapshot") {
+    const snapshot = engine.session_snapshot();
+    check(
+      snapshot.length <= 16 * 1024 * 1024,
+      "Workbook snapshot is too large.",
+    );
+    return JSON.stringify({ result: Buffer.from(snapshot).toString("base64") });
+  }
   const result = run(payload.action);
   const operations = [];
   for (
@@ -281,7 +289,17 @@ function processWorkbook(payload) {
 }
 
 try {
-  process.stdout.write(processWorkbook(JSON.parse(await text(process.stdin))));
+  let payload;
+  const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const line of input) {
+    if (payload) {
+      apply(JSON.parse(line));
+    } else {
+      payload = JSON.parse(line);
+      open(payload);
+    }
+  }
+  process.stdout.write(processWorkbook(payload));
 } catch (error) {
   const message =
     error instanceof RequestError

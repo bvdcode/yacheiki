@@ -86,7 +86,7 @@ namespace Yacheiki.Server.Controllers
         [HttpPut("{id:guid}/snapshot")]
         [RequestSizeLimit(WorkbookSnapshotAttribute.RequestLimit)]
         public async Task<IActionResult> SaveSnapshotAsync(Guid id, SnapshotInput input, CancellationToken ct)
-            => await mediator.Send(new StoreSnapshot(UserId, id, input), ct) ? NoContent() : Conflict();
+            => await mediator.Send(new StoreSnapshot(UserId, id, input.Revision), ct) ? NoContent() : Conflict();
 
         [HttpGet("{id:guid}/members")]
         public async Task<IActionResult> MembersAsync(Guid id, CancellationToken ct)

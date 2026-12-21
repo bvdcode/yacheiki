@@ -190,12 +190,37 @@ test("a rejected snapshot leaves the owner able to submit the next revision", as
     .mockResolvedValueOnce(Response.json({ revision: 51 }));
   await vi.advanceTimersByTimeAsync(400);
   expect(server.mock.calls[2][1]?.method).toBe("PUT");
+  expect(server.mock.calls[2][1]?.body).toBe('{"revision":50}');
   expect(store.getState().snapshotRevision).toBe(0);
   engine.session_set_cell(0, 1, 0, "second");
   await vi.advanceTimersByTimeAsync(400);
   expect(queue.revision).toBe(51);
   expect(store.getState().status).toBe("saved");
   expect(editor.setReadOnly).not.toHaveBeenCalledWith(true);
+});
+
+test("an interrupted structural replay reloads from the snapshot", async () => {
+  server.mockResolvedValueOnce(Response.json({ revision: 1 }));
+  await vi.advanceTimersByTimeAsync(300);
+  const queue = store.getState().queue;
+  if (!queue) {
+    throw new Error("Document not loaded");
+  }
+  vi.spyOn(queue, "needsReplay", "get").mockReturnValue(true);
+  server.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await vi.advanceTimersByTimeAsync(300);
+  expect(store.getState().queue).toBeUndefined();
+  expect(editor.setReadOnly).toHaveBeenLastCalledWith(true);
+
+  server.mockResolvedValueOnce(workbook());
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(server.mock.calls.slice(2).map(([url]) => url)).toEqual([
+    "/api/documents/book",
+    "/api/documents/book",
+  ]);
+  expect(store.getState().queue).not.toBe(queue);
+  expect(store.getState().status).toBe("saved");
+  expect(editor.setReadOnly).toHaveBeenLastCalledWith(false);
 });
 
 test("a reconnect loads missed revisions before reporting live updates restored", async () => {

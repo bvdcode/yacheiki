@@ -7,7 +7,7 @@ import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { engine } from "./testEngine";
-import { encode } from "./openCalc";
+import { decode, encode } from "./openCalc";
 import { RevisionQueue } from "./revisionQueue";
 
 const worker = fileURLToPath(
@@ -28,20 +28,24 @@ async function run(
   const closed = once(child, "close");
   const output = text(child.stdout);
   const errors = text(child.stderr);
+  const header = {
+    clientId: randomUUID(),
+    action,
+    editing,
+    snapshotRevision: 0,
+    snapshot,
+  };
   child.stdin.end(
-    JSON.stringify({
-      clientId: randomUUID(),
-      action,
-      editing,
-      snapshotRevision: 0,
-      snapshot,
-      batches,
-    }),
+    [header, ...batches].map((entry) => JSON.stringify(entry)).join("\n") +
+      "\n",
   );
   const [code] = await closed;
   expect(code, await errors).toBe(0);
-  const reply: { operations?: object[]; result?: object; error?: string } =
-    JSON.parse(await output);
+  const reply: {
+    operations?: object[];
+    result?: object | string;
+    error?: string;
+  } = JSON.parse(await output);
   return reply;
 }
 
@@ -92,6 +96,21 @@ test("MCP replays a snapshot and editor edits and returns a batch the editor can
     ],
   });
   expect(read.operations).toEqual([]);
+  const checkpoint = await run(
+    { kind: "snapshot" },
+    false,
+    [first, second],
+    snapshot,
+  );
+  expect(checkpoint.error).toBeUndefined();
+  if (typeof checkpoint.result !== "string") {
+    throw new Error("Workbook snapshot missing");
+  }
+  engine.collab_end();
+  engine.session_load_snapshot(decode(checkpoint.result));
+  expect(engine.session_cell_input(0, 0, 0)).toBe("3");
+  expect(engine.session_cell_input(0, 0, 1)).toBe("7");
+  expect(engine.session_evaluate(0, "AA2")).toBe("10");
 });
 
 test("an invalid edit never returns a partial batch", async () => {

@@ -11,7 +11,6 @@ export type SheetEngine = Pick<
   | "collab_resend"
   | "protocol_version"
   | "session_new"
-  | "session_snapshot"
   | "session_load_snapshot"
   | "session_save"
 >;
