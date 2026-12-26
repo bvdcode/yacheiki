@@ -9,7 +9,7 @@ namespace Yacheiki.Server.Database
 {
     [Table("document_batches")]
     [Index(nameof(DocumentId), nameof(Revision), IsUnique = true)]
-    [Index(nameof(DocumentId), nameof(AuthorId), nameof(ClientId), nameof(Sequence), IsUnique = true)]
+    [Index(nameof(DocumentId), nameof(AuthorId), nameof(GuestId), nameof(ClientId), nameof(Sequence), IsUnique = true)]
     public class DocumentBatch : BaseEntity<Guid>
     {
         public DocumentBatch() { }
@@ -18,9 +18,10 @@ namespace Yacheiki.Server.Database
         public Guid DocumentId { get; set; }
         [ForeignKey(nameof(DocumentId)), DeleteBehavior(DeleteBehavior.Restrict)]
         public Document Document { get; set; } = null!;
-        public Guid AuthorId { get; set; }
+        public Guid? AuthorId { get; set; }
         [ForeignKey(nameof(AuthorId)), DeleteBehavior(DeleteBehavior.Restrict)]
-        public User Author { get; set; } = null!;
+        public User? Author { get; set; }
+        public Guid? GuestId { get; set; }
         public Guid ClientId { get; set; }
         public long Sequence { get; set; }
         public long Revision { get; set; }

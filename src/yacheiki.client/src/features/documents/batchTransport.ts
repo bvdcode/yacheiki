@@ -10,6 +10,7 @@ export async function sendBatch(
   token: string,
   packet: Packet,
   signal: AbortSignal,
+  link?: string,
 ) {
   const json = JSON.stringify(packet);
   const headers = new Headers({ "X-CSRF-Token": token });
@@ -37,7 +38,9 @@ export async function sendBatch(
   } else {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetchApi(url, {
+  const separator = url.includes("?") ? "&" : "?";
+  const target = link ? url + separator + "link=" + encodeURIComponent(link) : url;
+  const response = await fetchApi(target, {
     method: "POST",
     signal,
     headers,

@@ -99,5 +99,35 @@ namespace Yacheiki.Server.Controllers
         [TypeFilter<DocumentConflictFilter>]
         public async Task<IActionResult> ShareAsync(Guid id, AccessInput input, CancellationToken ct)
             => await mediator.Send(new ChangeAccess(UserId, id, input), ct) ? NoContent() : NotFound();
+
+        [HttpGet("{id:guid}/links")]
+        public async Task<IActionResult> LinksAsync(Guid id, CancellationToken ct)
+            => (await mediator.Send(new ReadSharedLinks(UserId, id), ct)) is { } links ? Ok(links) : NotFound();
+
+        [HttpPost("{id:guid}/links/{mode}")]
+        public async Task<IActionResult> CreateLinkAsync(Guid id, string mode, CancellationToken ct)
+            => await ChangeLinkAsync(id, mode, true, ct);
+
+        [HttpDelete("{id:guid}/links/{mode}")]
+        public async Task<IActionResult> DeleteLinkAsync(Guid id, string mode, CancellationToken ct)
+            => await ChangeLinkAsync(id, mode, false, ct);
+
+        private async Task<IActionResult> ChangeLinkAsync(Guid id, string mode, bool enabled, CancellationToken ct)
+        {
+            bool edit;
+            switch (mode)
+            {
+                case "view":
+                    edit = false;
+                    break;
+                case "edit":
+                    edit = true;
+                    break;
+                default:
+                    return NotFound();
+            }
+            SharedLinksDto? links = await mediator.Send(new ChangeSharedLink(UserId, id, edit, enabled), ct);
+            return links is null ? NotFound() : Ok(links);
+        }
     }
 }

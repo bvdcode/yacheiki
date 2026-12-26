@@ -91,12 +91,13 @@ export async function mountSheet(
   signal: AbortSignal,
   language: string,
   onAction: (id: FileAction) => void,
+  guest = false,
 ) {
   const url = openCalcUrl(`embed.js?v=${recalc.version}`);
   await import(/* @vite-ignore */ url);
   signal.throwIfAborted();
   const sheet = instance?.sheet ?? document.createElement("opencalc-sheet");
-  const run = await prepareRibbon(language, sheet);
+  const run = await prepareRibbon(language, sheet, guest);
   signal.throwIfAborted();
   listenForFileActions(sheet, signal, onAction);
   sheet.chrome({ header: true });

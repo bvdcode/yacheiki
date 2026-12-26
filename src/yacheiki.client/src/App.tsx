@@ -1,4 +1,11 @@
-import { Alert, AlertTitle, Button, Container, Stack } from "@mui/material";
+import {
+  Alert,
+  AlertTitle,
+  Box,
+  Button,
+  Container,
+  Stack,
+} from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,6 +42,7 @@ export default function App() {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const inWorkbook = !!useMatch("/documents/:id");
+  const sharedWorkbook = useMatch("/share/:id");
   const [workbookUser, setWorkbookUser] = useState<SessionUser | null>(null);
   const [guard, setGuard] = useState<WorkbookGuard | null>(null);
   const [openIdOutcome, setOpenIdOutcome] = useState(() =>
@@ -113,6 +121,19 @@ export default function App() {
     );
   }
 
+  if (sharedWorkbook) {
+    const link = hash.slice(1);
+    return link ? (
+      <Box sx={{ position: "fixed", inset: 0, display: "flex" }}>
+        <WorkbookPage session={session.data} guestLink={link} />
+      </Box>
+    ) : (
+      <Container component="main">
+        <Alert severity="error">{t("docs.denied")}</Alert>
+      </Container>
+    );
+  }
+
   const workbookSession = switchingAccount
     ? { ...session.data, user: null }
     : session.data;
@@ -125,7 +146,9 @@ export default function App() {
         <Alert severity="warning" sx={{ mb: 2 }}>
           <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
             <span>
-              {t("docs.signInToKeepEdits", { username: workbookUser?.username })}
+              {t("docs.signInToKeepEdits", {
+                username: workbookUser?.username,
+              })}
             </span>
             <Button
               size="small"

@@ -1,4 +1,6 @@
 import RemoveCircleOutlineRounded from "@mui/icons-material/RemoveCircleOutlineRounded";
+import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import {
   Alert,
   Button,
@@ -12,16 +14,20 @@ import {
   Stack,
   TextField,
   Typography,
+  Tooltip,
 } from "@mui/material";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
+import { readJson } from "../../shared/apiRequest";
 import {
   documentsKey,
   path,
   read,
   write,
+  sharedLink,
+  type SharedLinks,
   type Workbook,
   type Member,
 } from "./documentsApi";
@@ -40,6 +46,7 @@ export default function SharingDialog({
   const { t } = useTranslation();
   const [username, setUsername] = useState("");
   const [editable, setEditable] = useState(true);
+  const [links, setLinks] = useState<SharedLinks>({ view: null, edit: null });
   const memberUrl = path + "/" + sharing.id + "/members";
   const members = useQuery({
     queryKey: [...documentsKey, userId, memberUrl],
@@ -52,6 +59,27 @@ export default function SharingDialog({
       setUsername("");
       void members.refetch();
     },
+  });
+  useEffect(() => {
+    void read<SharedLinks>(`${path}/${sharing.id}/links`).then(setLinks);
+  }, [sharing.id]);
+  const changeLink = useMutation({
+    mutationFn: async ({
+      mode,
+      enabled,
+    }: {
+      mode: "view" | "edit";
+      enabled: boolean;
+    }) => {
+      const response = await write(
+        `${path}/${sharing.id}/links/${mode}`,
+        token,
+        undefined,
+        enabled ? "POST" : "DELETE",
+      );
+      return readJson<SharedLinks>(response);
+    },
+    onSuccess: setLinks,
   });
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={close}>
@@ -149,6 +177,64 @@ export default function SharingDialog({
               </IconButton>
             </Stack>
           ))}
+          <Divider />
+          <Typography variant="subtitle2">{t("docs.linkAccess")}</Typography>
+          {(["view", "edit"] as const).map((mode) => {
+            const link = links[mode];
+            const label = t(`docs.linkMode.${mode}`);
+            return (
+              <Stack
+                key={mode}
+                direction="row"
+                sx={{ alignItems: "center" }}
+                spacing={1}
+              >
+                <Typography sx={{ flex: 1 }}>{label}</Typography>
+                {link ? (
+                  <>
+                    <Tooltip title={t("docs.copyLink", { mode: label })}>
+                      <IconButton
+                        aria-label={t("docs.copyLink", { mode: label })}
+                        onClick={() =>
+                          void navigator.clipboard.writeText(
+                            sharedLink(sharing.id, link),
+                          )
+                        }
+                      >
+                        <ContentCopyOutlined fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title={t("docs.replaceLink", { mode: label })}>
+                      <IconButton
+                        aria-label={t("docs.replaceLink", { mode: label })}
+                        onClick={() =>
+                          changeLink.mutate({ mode, enabled: true })
+                        }
+                      >
+                        <RefreshRounded fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title={t("docs.revokeLink", { mode: label })}>
+                      <IconButton
+                        aria-label={t("docs.revokeLink", { mode: label })}
+                        onClick={() =>
+                          changeLink.mutate({ mode, enabled: false })
+                        }
+                      >
+                        <RemoveCircleOutlineRounded fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </>
+                ) : (
+                  <Button
+                    onClick={() => changeLink.mutate({ mode, enabled: true })}
+                  >
+                    {t("docs.createLink")}
+                  </Button>
+                )}
+              </Stack>
+            );
+          })}
         </Stack>
       </DialogContent>
       <DialogActions>

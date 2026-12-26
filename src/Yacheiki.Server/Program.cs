@@ -38,6 +38,7 @@ namespace Yacheiki.Server
             app.MapHub<DocumentHub>("/api/documents/live", options => options.CloseOnAuthenticationExpiration = true);
             app.MapHealthChecks("/health");
             app.MapFallbackToFile("/documents/{id:guid}", "index.html");
+            app.MapFallbackToFile("/share/{id:guid}", "index.html");
             app.MapFallbackToFile("/profile", "index.html");
             app.MapFallbackToFile("/admin", "index.html");
             return app.RunAsync();

@@ -3,5 +3,5 @@
 
 namespace Yacheiki.Server.Hubs
 {
-    public record Participant(Guid Id, string Name, string? PictureUrl, double Hue, WorkbookCursor Cursor);
+    public record Participant(Guid Id, string? Name, string? PictureUrl, double Hue, WorkbookCursor Cursor);
 }

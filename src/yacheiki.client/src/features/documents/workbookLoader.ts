@@ -8,6 +8,7 @@ export async function loadWorkbook(
   url: string,
   store: WorkbookStore,
   signal: AbortSignal,
+  link?: string,
 ) {
   const previous = store.getState();
   const reset = !previous.queue;
@@ -19,6 +20,7 @@ export async function loadWorkbook(
     state = await read<DocumentState>(
       queue ? url + "?after=" + queue.revision : url,
       signal,
+      link,
     );
     signal.throwIfAborted();
     if (!queue) {

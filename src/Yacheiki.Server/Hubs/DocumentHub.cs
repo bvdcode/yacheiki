@@ -9,7 +9,6 @@ using Yacheiki.Server.Handlers.Documents;
 
 namespace Yacheiki.Server.Hubs
 {
-    [Authorize]
     public class DocumentHub(IMediator mediator, DocumentPresence presence) : Hub<IDocumentClient>
     {
         private static readonly object DocumentKey = new();
@@ -23,6 +22,22 @@ namespace Yacheiki.Server.Hubs
             }
             Context.Items[DocumentKey] = documentId;
             bool joined = await mediator.Send(new JoinDocument(documentId, userId, sessionId, Context.ConnectionId, cursor),
+                Context.ConnectionAborted);
+            if (!joined)
+            {
+                Context.Items.Remove(DocumentKey);
+            }
+            return joined;
+        }
+
+        public async Task<bool> JoinGuestDocument(Guid documentId, Guid linkId, WorkbookCursor cursor)
+        {
+            if (!cursor.IsValid || Context.Items.ContainsKey(DocumentKey))
+            {
+                return false;
+            }
+            Context.Items[DocumentKey] = documentId;
+            bool joined = await mediator.Send(new JoinGuestDocument(documentId, linkId, Context.ConnectionId, cursor),
                 Context.ConnectionAborted);
             if (!joined)
             {

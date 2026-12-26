@@ -39,6 +39,7 @@ export function trackPresence(
   documentId: string,
   userId: string,
   display: (members: Collaborator[]) => void,
+  guestLink?: string,
 ) {
   const roster = editor.collabRoster;
   let session: PresenceSession | undefined;
@@ -137,8 +138,15 @@ export function trackPresence(
       return;
     }
     const cursor = { sheet: editor.state.sheet, ...editor.selRect() };
-    void current.connection
-      .invoke<boolean>("JoinDocument", documentId, cursor)
+    const pending = guestLink
+      ? current.connection.invoke<boolean>(
+          "JoinGuestDocument",
+          documentId,
+          guestLink,
+          cursor,
+        )
+      : current.connection.invoke<boolean>("JoinDocument", documentId, cursor);
+    void pending
       .then((accepted) => {
         if (session === current && accepted) {
           current.joined = true;

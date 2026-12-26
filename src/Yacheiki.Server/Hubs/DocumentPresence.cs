@@ -12,7 +12,7 @@ namespace Yacheiki.Server.Hubs
         private long _activity;
 
         // A revocation during the permission query must also cancel the pending join.
-        internal void Reserve(Guid documentId, string connectionId, Guid userId, Guid sessionId)
+        internal void Reserve(Guid documentId, string connectionId, Guid participantId, Guid? sessionId, Guid? linkId = null)
         {
             lock (_gate)
             {
@@ -21,7 +21,7 @@ namespace Yacheiki.Server.Hubs
                     room = [];
                     _rooms.Add(documentId, room);
                 }
-                room.Add(connectionId, new PresenceConnection(userId, sessionId));
+                room.Add(connectionId, new PresenceConnection(participantId, sessionId, linkId));
             }
         }
 
@@ -36,8 +36,8 @@ namespace Yacheiki.Server.Hubs
                     return false;
                 }
                 Participant[] members = Members(room);
-                double hue = members.FirstOrDefault(member => member.Id == tab.UserId)?.Hue ?? NextHue(documentId, members);
-                tab.Participant = new Participant(tab.UserId, name, pictureUrl, hue, cursor);
+                double hue = members.FirstOrDefault(member => member.Id == tab.ParticipantId)?.Hue ?? NextHue(documentId, members);
+                tab.Participant = new Participant(tab.ParticipantId, name, pictureUrl, hue, cursor);
                 tab.Activity = ++_activity;
                 broadcast = PublishAsync(room);
             }
@@ -56,9 +56,9 @@ namespace Yacheiki.Server.Hubs
                 }
                 tab.Participant = member with { Cursor = cursor };
                 tab.Activity = ++_activity;
-                string[] recipients = room.Where(pair => pair.Value.Participant is not null && pair.Value.UserId != tab.UserId)
+                string[] recipients = room.Where(pair => pair.Value.Participant is not null && pair.Value.ParticipantId != tab.ParticipantId)
                     .Select(pair => pair.Key).ToArray();
-                return recipients.Length == 0 ? Task.CompletedTask : hub.Clients.Clients(recipients).CursorMoved(tab.UserId, cursor);
+                return recipients.Length == 0 ? Task.CompletedTask : hub.Clients.Clients(recipients).CursorMoved(tab.ParticipantId, cursor);
             }
         }
 
@@ -66,7 +66,40 @@ namespace Yacheiki.Server.Hubs
             => RemoveAsync(documentId, pair => pair.Key == connectionId);
 
         internal Task RevokeAsync(Guid documentId, Guid userId)
-            => RemoveAsync(documentId, pair => pair.Value.UserId == userId);
+            => RemoveAsync(documentId, pair => pair.Value.LinkId is null && pair.Value.ParticipantId == userId);
+
+        internal Task RevokeLinkAsync(Guid documentId, Guid linkId)
+        {
+            lock (_gate)
+            {
+                if (!_rooms.TryGetValue(documentId, out Dictionary<string, PresenceConnection>? room))
+                {
+                    return Task.CompletedTask;
+                }
+                string[] connections = room.Where(pair => pair.Value.LinkId == linkId).Select(pair => pair.Key).ToArray();
+                Task removed = RemoveAsync(documentId, pair => pair.Value.LinkId == linkId);
+                return connections.Length == 0
+                    ? removed
+                    : Task.WhenAll(removed, hub.Clients.Clients(connections).CatalogChanged(documentId));
+            }
+        }
+
+        internal Task PublishGuestRevisionAsync(Guid documentId, long revision, DateTime modified)
+            => NotifyGuestsAsync(documentId, clients => clients.DocumentChanged(documentId, revision, modified));
+
+        private Task NotifyGuestsAsync(Guid documentId, Func<IDocumentClient, Task> send)
+        {
+            lock (_gate)
+            {
+                if (!_rooms.TryGetValue(documentId, out Dictionary<string, PresenceConnection>? room))
+                {
+                    return Task.CompletedTask;
+                }
+                string[] guests = room.Where(pair => pair.Value.LinkId is not null && pair.Value.Participant is not null)
+                    .Select(pair => pair.Key).ToArray();
+                return guests.Length == 0 ? Task.CompletedTask : send(hub.Clients.Clients(guests));
+            }
+        }
 
         internal Task EndSessionAsync(Guid sessionId)
         {
@@ -116,7 +149,7 @@ namespace Yacheiki.Server.Hubs
         }
 
         private static Participant[] Members(Dictionary<string, PresenceConnection> room)
-            => room.Values.Where(tab => tab.Participant is not null).GroupBy(tab => tab.UserId)
+            => room.Values.Where(tab => tab.Participant is not null).GroupBy(tab => tab.ParticipantId)
                 .Select(tabs => tabs.MaxBy(tab => tab.Activity)!.Participant!).ToArray();
 
         private static double NextHue(Guid documentId, Participant[] members)

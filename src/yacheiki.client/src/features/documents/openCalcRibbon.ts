@@ -20,7 +20,11 @@ type Commands = {
   run(id: HistoryCommand): boolean;
 };
 
-export async function prepareRibbon(language: string, sheet: HTMLElement) {
+export async function prepareRibbon(
+  language: string,
+  sheet: HTMLElement,
+  guest = false,
+) {
   const url = openCalcUrl("ribbon.model.js");
   const commands = openCalcUrl("commands.js");
   const [{ TABS }, { register, run }]: [{ TABS: Tab[] }, Commands] =
@@ -30,6 +34,9 @@ export async function prepareRibbon(language: string, sheet: HTMLElement) {
     ]);
   englishTabs ??= TABS.slice();
   const file = structuredClone(fileTab);
+  if (guest) {
+    file.groups = file.groups.filter((group) => group.label !== "Workbook");
+  }
   const tabs = structuredClone(englishTabs);
   const home = tabs.find((tab) => tab.id === "home");
   if (!home) {
@@ -40,7 +47,7 @@ export async function prepareRibbon(language: string, sheet: HTMLElement) {
   if (language === "ru") {
     translateTabs(TABS);
   }
-  registerFileActions(file, sheet, register);
+  registerFileActions(fileTab, sheet, register);
   return run;
 }
 

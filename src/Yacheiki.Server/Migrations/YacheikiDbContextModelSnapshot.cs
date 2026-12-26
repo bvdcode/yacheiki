@@ -12,470 +12,479 @@ using Yacheiki.Server.Database;
 
 namespace Yacheiki.Server.Migrations
 {
-    [DbContext(typeof(YacheikiDbContext))]
-    partial class YacheikiDbContextModelSnapshot : ModelSnapshot
+
+[DbContext(typeof(YacheikiDbContext))]
+partial class YacheikiDbContextModelSnapshot : ModelSnapshot
+{
+    // If you encounter a merge conflict in the line below, it means you need to
+    // discard one of the migration branches and recreate its migrations on top of
+    // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
+    public override string LastMigrationId => "20261226002014_InitialSchema";
+
+    protected override void BuildModel(ModelBuilder modelBuilder)
     {
-        // If you encounter a merge conflict in the line below, it means you need to
-        // discard one of the migration branches and recreate its migrations on top of
-        // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261221012113_AddMcpSessions";
+#pragma warning disable 612, 618
+        modelBuilder
+            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-        protected override void BuildModel(ModelBuilder modelBuilder)
-        {
-    #pragma warning disable 612, 618
-            modelBuilder
-                .HasAnnotation("ProductVersion", "11.0.0")
-                .HasAnnotation("Relational:MaxIdentifierLength", 63);
+        NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "hstore");
+        NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "hstore");
-            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+        modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
 
-            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
-                {
-                    var id = b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+                b.Property<string>("FriendlyName")
+                    .HasColumnType("text");
 
-                    b.Property<string>("FriendlyName")
-                        .HasColumnType("text");
+                b.Property<string>("Xml")
+                    .HasColumnType("text");
 
-                    b.Property<string>("Xml")
-                        .HasColumnType("text");
+                b.HasKey("Id");
 
-                    b.HasKey("Id");
+                b.ToTable("DataProtectionKeys");
+            });
 
-                    b.ToTable("DataProtectionKeys");
-                });
+        modelBuilder.Entity("Yacheiki.Server.Database.AccountSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
 
-            modelBuilder.Entity("Yacheiki.Server.Database.AccountSession", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("EndedAt")
-                        .HasColumnType("timestamp with time zone");
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone");
+                b.Property<IPAddress>("IpAddress")
+                    .HasColumnType("inet");
 
-                    b.Property<IPAddress>("IpAddress")
-                        .HasColumnType("inet");
+                b.Property<string>("McpClientName")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
 
-                    b.Property<string>("McpClientName")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
+                b.Property<Guid?>("McpRefreshTokenId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
 
-                    b.Property<Guid?>("McpRefreshTokenId")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
+                b.Property<int>("Method")
+                    .HasColumnType("integer");
 
-                    b.Property<int>("Method")
-                        .HasColumnType("integer");
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
 
-                    b.Property<string>("UserAgent")
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)");
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                b.HasKey("Id");
 
-                    b.HasKey("Id");
+                b.HasIndex("UserId", "CreatedAt");
 
-                    b.HasIndex("UserId", "CreatedAt");
+                b.ToTable("account_sessions");
+            });
 
-                    b.ToTable("account_sessions");
-                });
+        modelBuilder.Entity("Yacheiki.Server.Database.Document", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
 
-            modelBuilder.Entity("Yacheiki.Server.Database.Document", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                b.Property<Guid?>("EditLinkId")
+                    .HasColumnType("uuid");
 
-                    b.Property<Guid>("OwnerId")
-                        .HasColumnType("uuid");
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
 
-                    b.Property<long>("Revision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
+                b.Property<long>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint");
 
-                    b.Property<byte[]>("Snapshot")
-                        .HasColumnType("bytea");
+                b.Property<byte[]>("Snapshot")
+                    .HasColumnType("bytea");
 
-                    b.Property<long>("SnapshotRevision")
-                        .HasColumnType("bigint");
+                b.Property<long>("SnapshotRevision")
+                    .HasColumnType("bigint");
 
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
 
-                    b.HasKey("Id");
+                b.Property<Guid?>("ViewLinkId")
+                    .HasColumnType("uuid");
 
-                    b.HasIndex("OwnerId");
+                b.HasKey("Id");
 
-                    b.ToTable("documents");
-                });
+                b.HasIndex("OwnerId");
 
-            modelBuilder.Entity("Yacheiki.Server.Database.DocumentAccess", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.ToTable("documents");
+            });
 
-                    b.Property<bool>("CanEdit")
-                        .HasColumnType("boolean");
+        modelBuilder.Entity("Yacheiki.Server.Database.DocumentAccess", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                b.Property<bool>("CanEdit")
+                    .HasColumnType("boolean");
 
-                    b.Property<Guid>("DocumentId")
-                        .HasColumnType("uuid");
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                b.Property<Guid>("DocumentId")
+                    .HasColumnType("uuid");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
 
-                    b.HasKey("Id");
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
 
-                    b.HasIndex("UserId");
+                b.HasKey("Id");
 
-                    b.HasIndex("DocumentId", "UserId")
-                        .IsUnique();
+                b.HasIndex("UserId");
 
-                    b.ToTable("document_access");
-                });
+                b.HasIndex("DocumentId", "UserId")
+                    .IsUnique();
 
-            modelBuilder.Entity("Yacheiki.Server.Database.DocumentBatch", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.ToTable("document_access");
+            });
 
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid");
+        modelBuilder.Entity("Yacheiki.Server.Database.DocumentBatch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
 
-                    b.Property<Guid>("ClientId")
-                        .HasColumnType("uuid");
+                b.Property<Guid?>("AuthorId")
+                    .HasColumnType("uuid");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                b.Property<Guid>("ClientId")
+                    .HasColumnType("uuid");
 
-                    b.Property<Guid>("DocumentId")
-                        .HasColumnType("uuid");
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
 
-                    b.Property<string>("Operations")
-                        .IsRequired()
-                        .HasColumnType("text");
+                b.Property<Guid>("DocumentId")
+                    .HasColumnType("uuid");
 
-                    b.Property<long>("Revision")
-                        .HasColumnType("bigint");
+                b.Property<Guid?>("GuestId")
+                    .HasColumnType("uuid");
 
-                    b.Property<long>("Sequence")
-                        .HasColumnType("bigint");
+                b.Property<string>("Operations")
+                    .IsRequired()
+                    .HasColumnType("text");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                b.Property<long>("Revision")
+                    .HasColumnType("bigint");
 
-                    b.HasKey("Id");
+                b.Property<long>("Sequence")
+                    .HasColumnType("bigint");
 
-                    b.HasIndex("AuthorId");
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
 
-                    b.HasIndex("DocumentId", "Revision")
-                        .IsUnique();
+                b.HasKey("Id");
 
-                    b.HasIndex("DocumentId", "AuthorId", "ClientId", "Sequence")
-                        .IsUnique();
+                b.HasIndex("AuthorId");
 
-                    b.ToTable("document_batches");
-                });
+                b.HasIndex("DocumentId", "Revision")
+                    .IsUnique();
 
-            modelBuilder.Entity("Yacheiki.Server.Database.ExternalIdentity", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.HasIndex("DocumentId", "AuthorId", "GuestId", "ClientId", "Sequence")
+                    .IsUnique();
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                b.ToTable("document_batches");
+            });
 
-                    b.Property<string>("Issuer")
-                        .IsRequired()
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)")
-                        .HasColumnName("issuer");
+        modelBuilder.Entity("Yacheiki.Server.Database.ExternalIdentity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
 
-                    b.Property<string>("PictureUrl")
-                        .HasMaxLength(2048)
-                        .HasColumnType("character varying(2048)")
-                        .HasColumnName("picture_url");
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
 
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("subject");
+                b.Property<string>("Issuer")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("issuer");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                b.Property<string>("PictureUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("picture_url");
 
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("subject");
 
-                    b.HasKey("Id");
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
 
-                    b.HasIndex("Issuer", "Subject")
-                        .IsUnique();
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
 
-                    b.HasIndex("UserId", "Issuer")
-                        .IsUnique();
+                b.HasKey("Id");
 
-                    b.ToTable("external_identities");
-                });
+                b.HasIndex("Issuer", "Subject")
+                    .IsUnique();
 
-            modelBuilder.Entity("Yacheiki.Server.Database.OpenIdProvider", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.HasIndex("UserId", "Issuer")
+                    .IsUnique();
 
-                    b.Property<bool>("AllowRegistration")
-                        .HasColumnType("boolean")
-                        .HasColumnName("allow_registration");
+                b.ToTable("external_identities");
+            });
 
-                    b.Property<string>("CallbackUrl")
-                        .IsRequired()
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)")
-                        .HasColumnName("callback_url");
+        modelBuilder.Entity("Yacheiki.Server.Database.OpenIdProvider", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
 
-                    b.Property<string>("ClientId")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("client_id");
+                b.Property<bool>("AllowRegistration")
+                    .HasColumnType("boolean")
+                    .HasColumnName("allow_registration");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                b.Property<string>("CallbackUrl")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("callback_url");
 
-                    b.Property<bool>("DisablePasswordSignIn")
-                        .HasColumnType("boolean")
-                        .HasColumnName("disable_password_sign_in");
+                b.Property<string>("ClientId")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("client_id");
 
-                    b.Property<bool>("Enabled")
-                        .HasColumnType("boolean")
-                        .HasColumnName("enabled");
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
 
-                    b.Property<string>("Issuer")
-                        .IsRequired()
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)")
-                        .HasColumnName("issuer");
+                b.Property<bool>("DisablePasswordSignIn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("disable_password_sign_in");
 
-                    b.Property<string>("ProtectedClientSecret")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("protected_client_secret");
+                b.Property<bool>("Enabled")
+                    .HasColumnType("boolean")
+                    .HasColumnName("enabled");
 
-                    b.Property<Guid>("Revision")
-                        .HasColumnType("uuid")
-                        .HasColumnName("revision");
+                b.Property<string>("Issuer")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("issuer");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                b.Property<string>("ProtectedClientSecret")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("protected_client_secret");
 
-                    b.HasKey("Id");
+                b.Property<Guid>("Revision")
+                    .HasColumnType("uuid")
+                    .HasColumnName("revision");
 
-                    b.ToTable("openid_providers");
-                });
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
 
-            modelBuilder.Entity("Yacheiki.Server.Database.TrustedProxySetting", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
+                b.HasKey("Id");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Network")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                b.ToTable("openid_providers");
+            });
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("trusted_proxy_settings");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.User", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<bool>("IsAdmin")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_admin");
-
-                    b.Property<Guid?>("McpRevision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("NormalizedUsername")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("normalized_username");
-
-                    b.Property<string>("PasswordHash")
-                        .HasColumnType("text")
-                        .HasColumnName("password_hash");
-
-                    b.Property<Dictionary<string, string>>("Preferences")
-                        .IsConcurrencyToken()
-                        .HasColumnType("hstore");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("username");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NormalizedUsername")
-                        .IsUnique();
-
-                    b.ToTable("users");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.AccountSession", b =>
-                {
-                    b.HasOne("Yacheiki.Server.Database.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.Document", b =>
-                {
-                    b.HasOne("Yacheiki.Server.Database.User", "Owner")
-                        .WithMany()
-                        .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Owner");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.DocumentAccess", b =>
-                {
-                    b.HasOne("Yacheiki.Server.Database.Document", "Document")
-                        .WithMany("Members")
-                        .HasForeignKey("DocumentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Yacheiki.Server.Database.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Document");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.DocumentBatch", b =>
-                {
-                    b.HasOne("Yacheiki.Server.Database.User", "Author")
-                        .WithMany()
-                        .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Yacheiki.Server.Database.Document", "Document")
-                        .WithMany()
-                        .HasForeignKey("DocumentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Author");
-
-                    b.Navigation("Document");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.ExternalIdentity", b =>
-                {
-                    b.HasOne("Yacheiki.Server.Database.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Yacheiki.Server.Database.Document", b =>
-                {
-                    b.Navigation("Members");
-                });
-    #pragma warning restore 612, 618
-        }
+        modelBuilder.Entity("Yacheiki.Server.Database.TrustedProxySetting", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Network")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.ToTable("trusted_proxy_settings");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.User", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<bool>("IsAdmin")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_admin");
+
+                b.Property<Guid?>("McpRevision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("NormalizedUsername")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("normalized_username");
+
+                b.Property<string>("PasswordHash")
+                    .HasColumnType("text")
+                    .HasColumnName("password_hash");
+
+                b.Property<Dictionary<string, string>>("Preferences")
+                    .IsConcurrencyToken()
+                    .HasColumnType("hstore");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<string>("Username")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("username");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedUsername")
+                    .IsUnique();
+
+                b.ToTable("users");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.AccountSession", b =>
+            {
+                b.HasOne("Yacheiki.Server.Database.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.Document", b =>
+            {
+                b.HasOne("Yacheiki.Server.Database.User", "Owner")
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Owner");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.DocumentAccess", b =>
+            {
+                b.HasOne("Yacheiki.Server.Database.Document", "Document")
+                    .WithMany("Members")
+                    .HasForeignKey("DocumentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Yacheiki.Server.Database.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Document");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.DocumentBatch", b =>
+            {
+                b.HasOne("Yacheiki.Server.Database.User", "Author")
+                    .WithMany()
+                    .HasForeignKey("AuthorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Yacheiki.Server.Database.Document", "Document")
+                    .WithMany()
+                    .HasForeignKey("DocumentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Author");
+
+                b.Navigation("Document");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.ExternalIdentity", b =>
+            {
+                b.HasOne("Yacheiki.Server.Database.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Yacheiki.Server.Database.Document", b =>
+            {
+                b.Navigation("Members");
+            });
+#pragma warning restore 612, 618
     }
+}
 }

@@ -26,6 +26,8 @@ namespace Yacheiki.Server.Database
         public long Revision { get; set; }
         public long SnapshotRevision { get; set; }
         public byte[]? Snapshot { get; set; }
+        public Guid? ViewLinkId { get; set; }
+        public Guid? EditLinkId { get; set; }
         public ICollection<DocumentAccess> Members { get; set; } = [];
     }
 }

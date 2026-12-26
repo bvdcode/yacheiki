@@ -1,5 +1,5 @@
 import { ApiError } from "../../shared/apiRequest";
-import { path } from "./documentsApi";
+import { path, sharedPath } from "./documentsApi";
 import type { Editor } from "./openCalc";
 import { sendBatch } from "./batchTransport";
 import { loadWorkbook } from "./workbookLoader";
@@ -23,10 +23,11 @@ export function synchronize(
   getToken: () => string,
   refreshSession: () => void,
   presence?: WorkbookPresence,
+  guestLink?: string,
 ) {
   const engine = editor.wasmApi();
   const key = documentId(id);
-  const url = path + "/" + key;
+  const url = (guestLink ? sharedPath : path) + "/" + key;
   const controller = new AbortController();
   const { signal } = controller;
   let refresh = true;
@@ -44,7 +45,7 @@ export function synchronize(
 
   async function pull() {
     refresh = false;
-    await loadWorkbook(editor, url, store, signal);
+    await loadWorkbook(editor, url, store, signal, guestLink);
     signal.throwIfAborted();
     const state = store.getState();
     if (
@@ -70,6 +71,7 @@ export function synchronize(
         getToken(),
         packet,
         signal,
+        guestLink,
       );
       signal.throwIfAborted();
       queue.acknowledge(revision);

@@ -11,12 +11,13 @@ export function useWorkbookSync(
   editor: Awaited<ReturnType<typeof mountSheet>>["editor"] | undefined,
   id: string | undefined,
   session: SessionStatus,
+  guestLink?: string,
 ) {
   const query = useQueryClient();
   const [members, setMembers] = useState<Collaborator[]>([]);
   const [store] = useState(createWorkbookStore);
   const state = useStore(store);
-  const userId = session.user?.id;
+  const userId = session.user?.id ?? guestLink;
   const token = useEffectEvent(() => session.requestToken);
   useLayoutEffect(() => {
     if (!userId) {
@@ -26,7 +27,7 @@ export function useWorkbookSync(
     if (!editor || !id) {
       return;
     }
-    const presence = trackPresence(editor, id, userId, setMembers);
+    const presence = trackPresence(editor, id, userId, setMembers, guestLink);
     return synchronize(
       editor,
       id,
@@ -34,7 +35,8 @@ export function useWorkbookSync(
       () => token(),
       () => void query.invalidateQueries({ queryKey: sessionKey }),
       presence,
+      guestLink,
     );
-  }, [editor, id, query, store, userId]);
+  }, [editor, guestLink, id, query, store, userId]);
   return { ...state, store, members };
 }

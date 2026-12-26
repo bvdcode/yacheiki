@@ -22,12 +22,25 @@ export type DocumentState = {
   snapshotRevision: number;
   batches: Batch[];
 };
+export type SharedLinks = { view: string | null; edit: string | null };
+export const sharedPath = "/api/shared/documents";
 
 export const titleMaxLength = 200;
 export const documentsKey = ["documents"];
 export const path = "/api/documents";
-export async function read<T>(url: string, signal?: AbortSignal): Promise<T> {
-  return readJson<T>(await fetchApi(url, { signal }));
+export function sharedLink(id: string, link: string) {
+  return new URL(`/share/${id}#${link}`, window.location.origin).href;
+}
+export async function read<T>(
+  url: string,
+  signal?: AbortSignal,
+  link?: string,
+): Promise<T> {
+  const separator = url.includes("?") ? "&" : "?";
+  const target = link
+    ? url + separator + "link=" + encodeURIComponent(link)
+    : url;
+  return readJson<T>(await fetchApi(target, { signal }));
 }
 export function write(
   url: string,
@@ -35,8 +48,13 @@ export function write(
   body: object | undefined,
   method = "POST",
   signal?: AbortSignal,
+  link?: string,
 ) {
-  return fetchApi(url, {
+  const separator = url.includes("?") ? "&" : "?";
+  const target = link
+    ? url + separator + "link=" + encodeURIComponent(link)
+    : url;
+  return fetchApi(target, {
     method,
     headers: { "X-CSRF-Token": token, "Content-Type": "application/json" },
     body: JSON.stringify(body),

@@ -40,7 +40,14 @@ import PageProgress from "../../shared/PageProgress";
 import usePageTitle from "../../shared/usePageTitle";
 import { exportWorkbook } from "./openCalc";
 
-export default function WorkbookPage({ session, user }: AccountPage) {
+export default function WorkbookPage({
+  session,
+  user,
+  guestLink,
+}: Pick<AccountPage, "session"> & {
+  user?: AccountPage["user"];
+  guestLink?: string;
+}) {
   const { id: routeId } = useParams();
   const id = routeId && documentId(routeId);
   const token = session.requestToken;
@@ -56,13 +63,16 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     connection,
     store,
     members,
-  } = useWorkbookSync(editor, id, session);
+  } = useWorkbookSync(editor, id, session, guestLink);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
   const creation = useWorkbookCreation(token);
   const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
   const visible =
-    !!document && !!session.user && state !== "denied" && state !== "locked";
+    !!document &&
+    (!!session.user || !!guestLink) &&
+    state !== "denied" &&
+    state !== "locked";
   usePendingEdits(editor, store);
   usePageTitle(visible ? document.title : undefined);
   const onFileAction = useEffectEvent((id: FileAction) => {
@@ -93,8 +103,12 @@ export default function WorkbookPage({ session, user }: AccountPage) {
       return;
     }
     const controller = new AbortController();
-    void mountSheet(host, controller.signal, i18n.language, (id) =>
-      onFileAction(id),
+    void mountSheet(
+      host,
+      controller.signal,
+      i18n.language,
+      (id) => onFileAction(id),
+      !!guestLink,
     )
       .then((mounted) => {
         if (!controller.signal.aborted) {
@@ -109,7 +123,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
     return () => {
       controller.abort();
     };
-  }, [host, i18n, store]);
+  }, [guestLink, host, i18n, store]);
   useLayoutEffect(() => {
     if (visible && sheet) {
       setSheet?.(sheet);
@@ -205,7 +219,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
               </Tooltip>
             )}
             <WorkbookParticipants members={members} />
-            {document.isOwner && (
+            {document.isOwner && user && (
               <Tooltip title={t("docs.share")}>
                 <IconButton
                   slot="actions"
@@ -226,7 +240,7 @@ export default function WorkbookPage({ session, user }: AccountPage) {
           {t(creation.errorKey)}
         </Alert>
       )}
-      {sharing && visible && document && (
+      {sharing && visible && document && user && (
         <SharingDialog
           sharing={document}
           token={token}

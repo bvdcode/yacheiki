@@ -1,7 +1,7 @@
 import { useColorScheme } from "@mui/material/styles";
-import { useEffect, useLayoutEffect } from "react";
+import { useContext, useEffect, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useUserPreferences } from "../accounts/userPreferences";
+import { UserPreferencesContext } from "../accounts/userPreferences";
 import type { mountSheet } from "./openCalcSheet";
 
 export function useWorkbookAppearance(
@@ -10,7 +10,10 @@ export function useWorkbookAppearance(
 ) {
   const { sheet, editor, controls } = workspace ?? {};
   const { mode } = useColorScheme();
-  const { preferences } = useUserPreferences();
+  const preferences = useContext(UserPreferencesContext)?.preferences ?? {
+    ribbonLabels: "captions" as const,
+    scrollSpeed: "80",
+  };
   const { i18n } = useTranslation();
 
   useLayoutEffect(() => {

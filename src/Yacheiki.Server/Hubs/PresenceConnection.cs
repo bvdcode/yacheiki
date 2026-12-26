@@ -3,10 +3,11 @@
 
 namespace Yacheiki.Server.Hubs
 {
-    internal class PresenceConnection(Guid userId, Guid sessionId)
+    internal class PresenceConnection(Guid participantId, Guid? sessionId, Guid? linkId)
     {
-        public Guid UserId { get; } = userId;
-        public Guid SessionId { get; } = sessionId;
+        public Guid ParticipantId { get; } = participantId;
+        public Guid? SessionId { get; } = sessionId;
+        public Guid? LinkId { get; } = linkId;
         public Participant? Participant { get; set; }
         public long Activity { get; set; }
     }
