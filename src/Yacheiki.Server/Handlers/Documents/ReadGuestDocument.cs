@@ -30,9 +30,9 @@ namespace Yacheiki.Server.Handlers.Documents
                 CanEdit = request.Guest.CanEdit, Revision = source.Revision, Modified = source.UpdatedAt,
             };
             long after = request.After ?? source.SnapshotRevision;
-            List<BatchDto> batches = await db.Batches(request.Id, after, source.Revision).Take(32).ToListAsync(ct);
+            BatchDto[] batches = await db.ReadBatchPageAsync(request.Id, after, source.Revision, ct);
             return new DocumentState(summary, request.After is null ? source.Snapshot : null,
-                request.After is null ? source.SnapshotRevision : 0, [.. batches]);
+                request.After is null ? source.SnapshotRevision : 0, batches);
         }
     }
 }

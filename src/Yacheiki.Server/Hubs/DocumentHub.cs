@@ -30,14 +30,14 @@ namespace Yacheiki.Server.Hubs
             return joined;
         }
 
-        public async Task<bool> JoinGuestDocument(Guid documentId, Guid linkId, WorkbookCursor cursor)
+        public async Task<bool> JoinGuestDocument(Guid documentId, Guid linkId, Guid guestId, WorkbookCursor cursor)
         {
-            if (!cursor.IsValid || Context.Items.ContainsKey(DocumentKey))
+            if (!cursor.IsValid || guestId == Guid.Empty || Context.Items.ContainsKey(DocumentKey))
             {
                 return false;
             }
             Context.Items[DocumentKey] = documentId;
-            bool joined = await mediator.Send(new JoinGuestDocument(documentId, linkId, Context.ConnectionId, cursor),
+            bool joined = await mediator.Send(new JoinGuestDocument(documentId, linkId, guestId, Context.ConnectionId, cursor),
                 Context.ConnectionAborted);
             if (!joined)
             {

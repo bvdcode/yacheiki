@@ -9,7 +9,7 @@ namespace Yacheiki.Server.Database
 {
     [Table("document_batches")]
     [Index(nameof(DocumentId), nameof(Revision), IsUnique = true)]
-    [Index(nameof(DocumentId), nameof(AuthorId), nameof(GuestId), nameof(ClientId), nameof(Sequence), IsUnique = true)]
+    [Index(nameof(DocumentId), nameof(ClientId), nameof(Sequence), IsUnique = true)]
     public class DocumentBatch : BaseEntity<Guid>
     {
         public DocumentBatch() { }

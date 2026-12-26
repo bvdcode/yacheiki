@@ -40,7 +40,7 @@ export function trackPresence(
   userId: string,
   display: (members: Collaborator[]) => void,
   guestLink?: string,
-  guestName?: string,
+  guestName?: (id: string) => string,
 ) {
   const roster = editor.collabRoster;
   let session: PresenceSession | undefined;
@@ -80,7 +80,7 @@ export function trackPresence(
       if (id !== userId) {
         roster.set(id, {
           id,
-          name: name ?? guestName ?? id,
+          name: name ?? guestName?.(id) ?? id,
           pictureUrl,
           color: participantColor(hue),
           jump: () => jump(id),
@@ -144,6 +144,7 @@ export function trackPresence(
           "JoinGuestDocument",
           documentId,
           guestLink,
+          userId,
           cursor,
         )
       : current.connection.invoke<boolean>("JoinDocument", documentId, cursor);

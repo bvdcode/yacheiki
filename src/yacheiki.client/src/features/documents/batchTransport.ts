@@ -11,6 +11,7 @@ export async function sendBatch(
   packet: Packet,
   signal: AbortSignal,
   link?: string,
+  guestId?: string,
 ) {
   const json = JSON.stringify(packet);
   const headers = new Headers({ "X-CSRF-Token": token });
@@ -38,8 +39,16 @@ export async function sendBatch(
   } else {
     headers.set("Content-Type", "application/json");
   }
+  const parameters = new URLSearchParams();
+  if (link) {
+    parameters.set("link", link);
+  }
+  if (guestId) {
+    parameters.set("guest", guestId);
+  }
+  const query = parameters.toString();
   const separator = url.includes("?") ? "&" : "?";
-  const target = link ? url + separator + "link=" + encodeURIComponent(link) : url;
+  const target = query ? url + separator + query : url;
   const response = await fetchApi(target, {
     method: "POST",
     signal,

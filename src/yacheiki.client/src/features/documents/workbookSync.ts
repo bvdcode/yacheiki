@@ -24,6 +24,7 @@ export function synchronize(
   refreshSession: () => void,
   presence?: WorkbookPresence,
   guestLink?: string,
+  guestId?: string,
 ) {
   const engine = editor.wasmApi();
   const key = documentId(id);
@@ -72,6 +73,7 @@ export function synchronize(
         packet,
         signal,
         guestLink,
+        guestId,
       );
       signal.throwIfAborted();
       queue.acknowledge(revision);

@@ -11,6 +11,9 @@ namespace Yacheiki.Server.Handlers.Documents
 {
     internal static class DocumentQueries
     {
+        private const int BatchPageSize = 32;
+        private const int BatchPageCharacterBudget = 4 * 1024 * 1024;
+
         public static Task<long?> OwnedRevisionAsync(this YacheikiDbContext db, Guid id, Guid ownerId, CancellationToken ct)
             => db.Documents.Where(d => d.Id == id && d.OwnerId == ownerId)
                 .Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
@@ -42,6 +45,24 @@ namespace Yacheiki.Server.Handlers.Documents
                     Id = batch.Id, Revision = batch.Revision, ClientId = batch.ClientId,
                     Sequence = batch.Sequence, Operations = batch.Operations,
                 });
+
+        public static async Task<BatchDto[]> ReadBatchPageAsync(this YacheikiDbContext db, Guid id, long after,
+            long through, CancellationToken ct)
+        {
+            IAsyncEnumerable<BatchDto> history = db.Batches(id, after, through).Take(BatchPageSize).AsAsyncEnumerable();
+            List<BatchDto> batches = [];
+            int remaining = BatchPageCharacterBudget;
+            await foreach (BatchDto batch in history.WithCancellation(ct))
+            {
+                batches.Add(batch);
+                remaining -= batch.Operations.Length;
+                if (remaining <= 0)
+                {
+                    break;
+                }
+            }
+            return [.. batches];
+        }
 
         public static async IAsyncEnumerable<BatchDto> ReplayAsync(this YacheikiDbContext db, Guid userId,
             DocumentState state, [EnumeratorCancellation] CancellationToken ct = default)

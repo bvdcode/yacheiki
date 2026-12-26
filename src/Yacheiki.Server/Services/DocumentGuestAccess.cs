@@ -6,17 +6,15 @@ namespace Yacheiki.Server.Services
 {
     internal static class DocumentGuestAccess
     {
-        public static IQueryable<Document> Readable(this IQueryable<Document> documents, Guid link)
-            => documents.Where(document => document.ViewLinkId == link || document.EditLinkId == link);
-
         public static async Task<DocumentGuest?> ResolveAsync(YacheikiDbContext db, Guid documentId, Guid link,
-            CancellationToken ct)
+            CancellationToken ct, Guid? guestId = null)
         {
             var value = await db.Documents.Where(document => document.Id == documentId)
                 .Select(document => new { document.ViewLinkId, document.EditLinkId })
                 .SingleOrDefaultAsync(ct);
+            Guid id = guestId is Guid candidate && candidate != Guid.Empty ? candidate : link;
             return value is { } && (value.EditLinkId == link || value.ViewLinkId == link)
-                ? new DocumentGuest(link, value.EditLinkId == link) : null;
+                ? new DocumentGuest(link, id, value.EditLinkId == link) : null;
         }
     }
 }

@@ -18,7 +18,11 @@ const participant = {
   cursor,
 };
 
-function setup() {
+function setup(
+  guestLink?: string,
+  guestName?: (id: string) => string,
+  userId = "me",
+) {
   vi.useFakeTimers();
   const connection = new HubConnectionBuilder()
     .withUrl("https://yacheiki.test/api/documents/live")
@@ -40,7 +44,14 @@ function setup() {
     on: vi.fn<PresenceEditor["on"]>().mockReturnValue(unsubscribe),
   } satisfies PresenceEditor;
   const show = vi.fn<(members: Collaborator[]) => void>();
-  const presence = trackPresence(editor, "book", "me", show);
+  const presence = trackPresence(
+    editor,
+    "book",
+    userId,
+    show,
+    guestLink,
+    guestName,
+  );
   presence.bind(connection);
   function emit(name: string, ...args: (object | string)[]) {
     const event = events.mock.calls.find(([key]) => key === name);
@@ -109,6 +120,26 @@ test("jumps use the newest cursor and wait for the sheet to arrive", () => {
     expect.objectContaining({ sheet: 1, selection: [1, 2, 5, 4] }),
   );
   expect(show).toHaveBeenCalledOnce();
+  presence.dispose();
+});
+
+test("guest participants receive a stable name based on their own link", () => {
+  const { presence, emit, show } = setup(
+    "guest-a",
+    (id) => `Guest ${id}`,
+    "guest-a",
+  );
+  presence.loaded();
+  emit(
+    "PresenceChanged",
+    [
+      { ...participant, id: "guest-b", name: null },
+      { ...participant, id: "guest-a", name: null },
+    ],
+  );
+  expect(show.mock.calls.at(-1)?.[0].map((member) => member.name)).toEqual([
+    "Guest guest-b",
+  ]);
   presence.dispose();
 });
 

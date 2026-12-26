@@ -48,6 +48,7 @@ namespace Yacheiki.Server.Controllers
 
         [HttpPost("{id:guid}/batches")]
         [Consumes("application/json")]
+        [TypeFilter<DocumentConflictFilter>]
         [RequestSizeLimit(4 * 1024 * 1024)]
         public async Task<IActionResult> SubmitAsync(Guid id, BatchInput input, CancellationToken ct)
         {
@@ -62,6 +63,7 @@ namespace Yacheiki.Server.Controllers
 
         [HttpPost("{id:guid}/batches")]
         [Consumes("multipart/form-data")]
+        [TypeFilter<DocumentConflictFilter>]
         [RequestSizeLimit(CompressedBatch.RequestLimit)]
         [RequestFormLimits(MultipartBodyLengthLimit = CompressedBatch.PartLimit)]
         public async Task<IActionResult> SubmitCompressedAsync(Guid id, [FromForm] CompressedBatch upload, CancellationToken ct)
