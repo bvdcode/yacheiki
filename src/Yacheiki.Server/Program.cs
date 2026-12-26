@@ -3,6 +3,7 @@
 
 using Yacheiki.Server.Controllers;
 using Yacheiki.Server.Extensions;
+using Yacheiki.Server.Handlers.Documents;
 using Yacheiki.Server.Hubs;
 
 namespace Yacheiki.Server
@@ -19,6 +20,7 @@ namespace Yacheiki.Server
             builder.Services.AddMediator();
             builder.Services.AddSignalR();
             builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
+            builder.Services.AddScoped<DocumentBatchWriter>();
             builder.Services.AddSingleton<DocumentPresence>();
             builder.Services.AddClientAddressForwarding();
 
