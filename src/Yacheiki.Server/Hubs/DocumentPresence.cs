@@ -25,7 +25,7 @@ namespace Yacheiki.Server.Hubs
             }
         }
 
-        internal async Task<bool> ActivateAsync(Guid documentId, string connectionId, string name, string? pictureUrl, WorkbookCursor cursor)
+        internal async Task<bool> ActivateAsync(Guid documentId, string connectionId, string? name, string? pictureUrl, WorkbookCursor cursor)
         {
             Task broadcast;
             lock (_gate)

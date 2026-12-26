@@ -20,7 +20,7 @@ namespace Yacheiki.Server.Handlers.Documents
                 return false;
             }
             presence.Reserve(request.DocumentId, request.ConnectionId, guest.Id, null, guest.LinkId);
-            return await presence.ActivateAsync(request.DocumentId, request.ConnectionId, guest.Name, null, request.Cursor);
+            return await presence.ActivateAsync(request.DocumentId, request.ConnectionId, null, null, request.Cursor);
         }
     }
 }

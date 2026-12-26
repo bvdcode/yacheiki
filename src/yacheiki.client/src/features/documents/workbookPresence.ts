@@ -40,6 +40,7 @@ export function trackPresence(
   userId: string,
   display: (members: Collaborator[]) => void,
   guestLink?: string,
+  guestName?: string,
 ) {
   const roster = editor.collabRoster;
   let session: PresenceSession | undefined;
@@ -79,7 +80,7 @@ export function trackPresence(
       if (id !== userId) {
         roster.set(id, {
           id,
-          name,
+          name: name ?? guestName ?? id,
           pictureUrl,
           color: participantColor(hue),
           jump: () => jump(id),

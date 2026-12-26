@@ -6,6 +6,8 @@ import type { mountSheet } from "./openCalcSheet";
 import { trackPresence, type Collaborator } from "./workbookPresence";
 import { createWorkbookStore } from "./workbookStore";
 import { synchronize } from "./workbookSync";
+import { useTranslation } from "react-i18next";
+import { randomAnimalName } from "../../shared/i18n/randomAnimalName";
 
 export function useWorkbookSync(
   editor: Awaited<ReturnType<typeof mountSheet>>["editor"] | undefined,
@@ -18,6 +20,8 @@ export function useWorkbookSync(
   const [store] = useState(createWorkbookStore);
   const state = useStore(store);
   const userId = session.user?.id ?? guestLink;
+  const { t } = useTranslation();
+  const guestName = guestLink ? randomAnimalName(t, guestLink) : undefined;
   const token = useEffectEvent(() => session.requestToken);
   useLayoutEffect(() => {
     if (!userId) {
@@ -27,7 +31,14 @@ export function useWorkbookSync(
     if (!editor || !id) {
       return;
     }
-    const presence = trackPresence(editor, id, userId, setMembers, guestLink);
+    const presence = trackPresence(
+      editor,
+      id,
+      userId,
+      setMembers,
+      guestLink,
+      guestName,
+    );
     return synchronize(
       editor,
       id,
@@ -37,6 +48,6 @@ export function useWorkbookSync(
       presence,
       guestLink,
     );
-  }, [editor, guestLink, id, query, store, userId]);
+  }, [editor, guestLink, guestName, id, query, store, userId]);
   return { ...state, store, members };
 }
