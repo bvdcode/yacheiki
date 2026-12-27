@@ -120,8 +120,17 @@ namespace Yacheiki.Tests
                 path, new { title = " Renamed " });
             renamed.EnsureSuccessStatusCode();
             DocumentState? start = await browser.GetFromJsonAsync<DocumentState>(path);
-            Assert.That(start!.Snapshot!.Value.GetRawText(),
-                Is.EqualTo(JsonSerializer.Serialize(EmptyWorkbook)));
+            JsonElement snapshot = start!.Snapshot!.Value;
+            Assert.Multiple(() =>
+            {
+                Assert.That(snapshot.GetProperty("schemaVersion").GetInt32(), Is.EqualTo(1));
+                Assert.That(snapshot.GetProperty("workbookId").GetString(),
+                    Is.EqualTo("53455300000000000000000000000001"));
+                JsonElement sheet = snapshot.GetProperty("sheets")[0];
+                Assert.That(sheet.GetProperty("id").GetString(),
+                    Is.EqualTo("53455300000000000000000000000002"));
+                Assert.That(sheet.GetProperty("name").GetString(), Is.EqualTo("Sheet1"));
+            });
             Assert.That(start.Document.Title, Is.EqualTo("Renamed"));
             Assert.That(start.Document.Revision, Is.EqualTo(33));
             Assert.That(start.Batches, Has.Length.EqualTo(32));
