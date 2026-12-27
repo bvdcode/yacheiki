@@ -2,11 +2,13 @@ import { ApiError } from "../../shared/apiRequest";
 import { write } from "./documentsApi";
 import type { WorkbookStore } from "./workbookStore";
 
-const snapshotInterval = 50;
+const snapshotInterval = 20;
+const snapshotMaxAge = 5 * 60 * 1000;
 const snapshotRetryDelay = 30_000;
 
 export class WorkbookCheckpoint {
   private pending = false;
+  private pendingSince?: number;
   private retryAt = 0;
   private rejectedRevision = -1;
   private readonly url: string;
@@ -29,6 +31,13 @@ export class WorkbookCheckpoint {
   public async saveIfNeeded(): Promise<void> {
     const { queue, document, snapshotRevision, status } = this.store.getState();
     const revision = queue?.revision ?? snapshotRevision;
+    const pendingRevisions = revision - snapshotRevision;
+    if (pendingRevisions <= 0) {
+      this.pendingSince = undefined;
+      return;
+    }
+    const now = Date.now();
+    this.pendingSince ??= now;
     if (
       this.pending ||
       this.signal.aborted ||
@@ -36,7 +45,8 @@ export class WorkbookCheckpoint {
       status !== "saved" ||
       !document?.isOwner ||
       revision === this.rejectedRevision ||
-      revision - snapshotRevision < snapshotInterval
+      (pendingRevisions < snapshotInterval &&
+        now - this.pendingSince < snapshotMaxAge)
     ) {
       return;
     }
@@ -55,6 +65,7 @@ export class WorkbookCheckpoint {
         this.store.getState().snapshotRevision < revision
       ) {
         this.store.setState({ snapshotRevision: revision });
+        this.pendingSince = undefined;
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
