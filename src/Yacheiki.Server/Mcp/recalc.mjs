@@ -27,7 +27,7 @@ function check(valid, message) {
 function open({ snapshot, snapshotRevision, clientId }) {
   check(engine.protocol_version() === 13, "Unsupported workbook protocol.");
   if (snapshot) {
-    engine.session_load_snapshot(Buffer.from(snapshot, "base64"));
+    engine.session_load_snapshot(Buffer.from(JSON.stringify(snapshot), "utf8"));
   } else {
     engine.session_new();
   }
@@ -264,7 +264,7 @@ function processWorkbook(payload) {
       snapshot.length <= 16 * 1024 * 1024,
       "Workbook snapshot is too large.",
     );
-    return JSON.stringify({ result: Buffer.from(snapshot).toString("base64") });
+    return JSON.stringify({ result: JSON.parse(new TextDecoder().decode(snapshot)) });
   }
   const result = run(payload.action);
   const operations = [];

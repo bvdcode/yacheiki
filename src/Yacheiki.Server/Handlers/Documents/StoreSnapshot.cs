@@ -37,7 +37,7 @@ namespace Yacheiki.Server.Handlers.Documents
                     false, Guid.NewGuid(), SnapshotAction, ct);
                 Document document = new(request.Id) { Revision = request.Revision };
                 db.Attach(document);
-                document.Snapshot = snapshot.Result.GetBytesFromBase64();
+                document.Snapshot = snapshot.Result.Clone();
                 document.SnapshotRevision = request.Revision;
                 await db.SaveChangesAsync(ct);
                 return true;

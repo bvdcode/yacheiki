@@ -11,10 +11,12 @@ namespace Yacheiki.Tests
 {
     public partial class AccountTests
     {
-        private static byte[] EmptyWorkbook => """
-            {"schemaVersion":1,"workbookId":"53455300000000000000000000000001",
-             "sheets":[{"id":"53455300000000000000000000000002","name":"Sheet1"}]}
-            """u8.ToArray();
+        private static object EmptyWorkbook => new
+        {
+            schemaVersion = 1,
+            workbookId = "53455300000000000000000000000001",
+            sheets = new[] { new { id = "53455300000000000000000000000002", name = "Sheet1" } },
+        };
 
         private static async Task<(JsonElement Session, string Path)> CreateDocumentAsync(HttpClient browser)
         {
@@ -101,11 +103,10 @@ namespace Yacheiki.Tests
             using HttpClient browser = factory.CreateBrowser();
             (JsonElement session, _) = await CreateDocumentAsync(browser);
             using HttpResponseMessage invalid = await SendAsync(browser, session, HttpMethod.Post,
-                "/api/documents", new { title = "Invalid", snapshot = "{}"u8.ToArray() });
+                "/api/documents", new { title = "Invalid", snapshot = new { } });
             Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            byte[] snapshot = EmptyWorkbook;
             using HttpResponseMessage created = await SendAsync(browser, session, HttpMethod.Post,
-                "/api/documents", new { title = "Import", snapshot });
+                "/api/documents", new { title = "Import", snapshot = EmptyWorkbook });
             created.EnsureSuccessStatusCode();
             Guid id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
             string path = $"/api/documents/{id}";
@@ -119,7 +120,8 @@ namespace Yacheiki.Tests
                 path, new { title = " Renamed " });
             renamed.EnsureSuccessStatusCode();
             DocumentState? start = await browser.GetFromJsonAsync<DocumentState>(path);
-            Assert.That(start!.Snapshot, Is.EqualTo(snapshot));
+            Assert.That(start!.Snapshot!.Value.GetRawText(),
+                Is.EqualTo(JsonSerializer.Serialize(EmptyWorkbook)));
             Assert.That(start.Document.Title, Is.EqualTo("Renamed"));
             Assert.That(start.Document.Revision, Is.EqualTo(33));
             Assert.That(start.Batches, Has.Length.EqualTo(32));
@@ -137,9 +139,12 @@ namespace Yacheiki.Tests
             using HttpResponseMessage write = await SendAsync(browser, session, HttpMethod.Post,
                 $"{path}/batches", Edit(Guid.NewGuid(), 0, 7));
             write.EnsureSuccessStatusCode();
-            byte[] snapshot = """{"schemaVersion":1,"sheets":[{"name":"Sheet1"}]}"""u8.ToArray();
             using HttpResponseMessage invalid = await SendAsync(browser, session, HttpMethod.Post,
-                "/api/documents", new { title = "Invalid", snapshot });
+                "/api/documents", new
+                {
+                    title = "Invalid",
+                    snapshot = new { schemaVersion = 1, sheets = new[] { new { name = "Sheet1" } } },
+                });
             Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             object[] operations = [new { op = new { batch = Array.Empty<object>() } }];
             using HttpResponseMessage missingTables = await SendAsync(browser, session, HttpMethod.Post,

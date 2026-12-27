@@ -1,4 +1,5 @@
 import type * as Engine from "@bvdcode/recalc/engine";
+import type { JsonValue, WorkbookSnapshot } from "./documentsApi";
 
 export type SheetEngine = Pick<
   typeof Engine,
@@ -53,6 +54,22 @@ export function encode(bytes: Uint8Array) {
   return btoa(parts.join(""));
 }
 
+function isSnapshot(value: JsonValue): value is WorkbookSnapshot {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function parseSnapshot(bytes: Uint8Array): WorkbookSnapshot {
+  const value: JsonValue = JSON.parse(new TextDecoder().decode(bytes));
+  if (!isSnapshot(value)) {
+    throw new Error("Invalid workbook snapshot");
+  }
+  return value;
+}
+
+export function snapshotBytes(snapshot: WorkbookSnapshot) {
+  return new TextEncoder().encode(JSON.stringify(snapshot));
+}
+
 export function openCalcUrl(file: string) {
   return new URL(`/opencalc/${file}`, window.location.origin).href;
 }
@@ -62,5 +79,5 @@ export async function importWorkbook(file: File) {
   const module: typeof Engine = await import(/* @vite-ignore */ url);
   await module.default();
   module.session_open(new Uint8Array(await file.arrayBuffer()));
-  return encode(module.session_snapshot());
+  return parseSnapshot(module.session_snapshot());
 }

@@ -16,9 +16,17 @@ export type Batch = {
   clientId: string;
   sequence: number;
 };
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+export type WorkbookSnapshot = { [key: string]: JsonValue };
 export type DocumentState = {
   document: Workbook;
-  snapshot: string | null;
+  snapshot: WorkbookSnapshot | null;
   snapshotRevision: number;
   batches: Batch[];
 };

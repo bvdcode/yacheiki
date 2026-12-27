@@ -1,5 +1,5 @@
 import { read, type DocumentState } from "./documentsApi";
-import { decode, type Editor } from "./openCalc";
+import { snapshotBytes, type Editor } from "./openCalc";
 import { RevisionQueue } from "./revisionQueue";
 import type { WorkbookStore } from "./workbookStore";
 
@@ -29,7 +29,7 @@ export async function loadWorkbook(
       }
       engine.collab_end();
       if (state.snapshot) {
-        engine.session_load_snapshot(decode(state.snapshot));
+        engine.session_load_snapshot(snapshotBytes(state.snapshot));
       } else {
         engine.session_new();
       }

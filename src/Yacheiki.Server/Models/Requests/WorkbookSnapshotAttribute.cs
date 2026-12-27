@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using System.ComponentModel.DataAnnotations;
+using System.Text;
 using System.Text.Json;
 
 namespace Yacheiki.Server.Models.Requests
@@ -10,6 +11,7 @@ namespace Yacheiki.Server.Models.Requests
     public class WorkbookSnapshotAttribute : ValidationAttribute
     {
         public const int RequestLimit = 24 * 1024 * 1024;
+        private const int SnapshotLimit = 16 * 1024 * 1024;
 
         public override bool IsValid(object? value)
         {
@@ -17,43 +19,34 @@ namespace Yacheiki.Server.Models.Requests
             {
                 return true;
             }
-            if (value is not byte[] bytes || bytes.Length is 0 or > 16 * 1024 * 1024)
+            if (value is not JsonElement model || model.ValueKind != JsonValueKind.Object
+                || Encoding.UTF8.GetByteCount(model.GetRawText()) > SnapshotLimit)
             {
                 return false;
             }
-            return IsWorkbook(bytes);
+            return IsWorkbook(model);
         }
 
-        private static bool IsWorkbook(byte[] bytes)
+        private static bool IsWorkbook(JsonElement model)
         {
-            try
+            if (!TryReadId(model, "workbookId", out _)
+                || !model.TryGetProperty("schemaVersion", out JsonElement version)
+                || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int schema) || schema != 1
+                || !model.TryGetProperty("sheets", out JsonElement sheets)
+                || sheets.ValueKind != JsonValueKind.Array || sheets.GetArrayLength() == 0)
             {
-                using JsonDocument document = JsonDocument.Parse(bytes);
-                JsonElement model = document.RootElement;
-                if (!TryReadId(model, "workbookId", out _)
-                    || !model.TryGetProperty("schemaVersion", out JsonElement version)
-                    || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int schema) || schema != 1
-                    || !model.TryGetProperty("sheets", out JsonElement sheets)
-                    || sheets.ValueKind != JsonValueKind.Array || sheets.GetArrayLength() == 0)
+                return false;
+            }
+            HashSet<Guid> ids = [];
+            foreach (JsonElement sheet in sheets.EnumerateArray())
+            {
+                if (!TryReadId(sheet, "id", out Guid id) || !ids.Add(id)
+                    || !sheet.TryGetProperty("name", out JsonElement name) || name.ValueKind != JsonValueKind.String)
                 {
                     return false;
                 }
-                HashSet<Guid> ids = [];
-                foreach (JsonElement sheet in sheets.EnumerateArray())
-                {
-                    if (!TryReadId(sheet, "id", out Guid id) || !ids.Add(id)
-                        || !sheet.TryGetProperty("name", out JsonElement name) || name.ValueKind != JsonValueKind.String)
-                    {
-                        return false;
-                    }
-                }
-                return true;
             }
-            catch (JsonException exception)
-            {
-                System.Diagnostics.Trace.TraceWarning("Invalid workbook snapshot at byte {0}", exception.BytePositionInLine);
-                return false;
-            }
+            return true;
         }
 
         private static bool TryReadId(JsonElement parent, string key, out Guid id)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -9,7 +10,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Yacheiki.Server.Migrations
 {
     /// <inheritdoc />
-    public partial class _20261226043658_InitialSchema : Migration
+    public partial class _20261227223306_InitialSchema : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -57,7 +58,7 @@ namespace Yacheiki.Server.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Network = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    network = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -75,8 +76,8 @@ namespace Yacheiki.Server.Migrations
                     normalized_username = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     password_hash = table.Column<string>(type: "text", nullable: true),
                     is_admin = table.Column<bool>(type: "boolean", nullable: false),
-                    McpRevision = table.Column<Guid>(type: "uuid", nullable: true),
-                    Preferences = table.Column<Dictionary<string, string>>(type: "hstore", nullable: true),
+                    mcp_revision = table.Column<Guid>(type: "uuid", nullable: true),
+                    preferences = table.Column<Dictionary<string, string>>(type: "hstore", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -90,14 +91,14 @@ namespace Yacheiki.Server.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Method = table.Column<int>(type: "integer", nullable: false),
-                    IpAddress = table.Column<IPAddress>(type: "inet", nullable: true),
-                    UserAgent = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
-                    McpClientName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
-                    McpRefreshTokenId = table.Column<Guid>(type: "uuid", nullable: true),
-                    ExpiresAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    EndedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    method = table.Column<int>(type: "integer", nullable: false),
+                    ip_address = table.Column<IPAddress>(type: "inet", nullable: true),
+                    user_agent = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                    mcp_client_name = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    mcp_refresh_token_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    expires_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    ended_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -105,8 +106,8 @@ namespace Yacheiki.Server.Migrations
                 {
                     table.PrimaryKey("PK_account_sessions", x => x.id);
                     table.ForeignKey(
-                        name: "FK_account_sessions_users_UserId",
-                        column: x => x.UserId,
+                        name: "FK_account_sessions_users_user_id",
+                        column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
@@ -117,13 +118,13 @@ namespace Yacheiki.Server.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    OwnerId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    Revision = table.Column<long>(type: "bigint", nullable: false),
-                    SnapshotRevision = table.Column<long>(type: "bigint", nullable: false),
-                    Snapshot = table.Column<byte[]>(type: "bytea", nullable: true),
-                    ViewLinkId = table.Column<Guid>(type: "uuid", nullable: true),
-                    EditLinkId = table.Column<Guid>(type: "uuid", nullable: true),
+                    owner_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    revision = table.Column<long>(type: "bigint", nullable: false),
+                    snapshot_revision = table.Column<long>(type: "bigint", nullable: false),
+                    snapshot = table.Column<JsonElement>(type: "jsonb", nullable: true),
+                    view_link_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    edit_link_id = table.Column<Guid>(type: "uuid", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -131,8 +132,8 @@ namespace Yacheiki.Server.Migrations
                 {
                     table.PrimaryKey("PK_documents", x => x.id);
                     table.ForeignKey(
-                        name: "FK_documents_users_OwnerId",
-                        column: x => x.OwnerId,
+                        name: "FK_documents_users_owner_id",
+                        column: x => x.owner_id,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
@@ -166,9 +167,9 @@ namespace Yacheiki.Server.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    CanEdit = table.Column<bool>(type: "boolean", nullable: false),
+                    document_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    can_edit = table.Column<bool>(type: "boolean", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -176,14 +177,14 @@ namespace Yacheiki.Server.Migrations
                 {
                     table.PrimaryKey("PK_document_access", x => x.id);
                     table.ForeignKey(
-                        name: "FK_document_access_documents_DocumentId",
-                        column: x => x.DocumentId,
+                        name: "FK_document_access_documents_document_id",
+                        column: x => x.document_id,
                         principalTable: "documents",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_document_access_users_UserId",
-                        column: x => x.UserId,
+                        name: "FK_document_access_users_user_id",
+                        column: x => x.user_id,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
@@ -194,13 +195,13 @@ namespace Yacheiki.Server.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
-                    AuthorId = table.Column<Guid>(type: "uuid", nullable: true),
-                    GuestId = table.Column<Guid>(type: "uuid", nullable: true),
-                    ClientId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Sequence = table.Column<long>(type: "bigint", nullable: false),
-                    Revision = table.Column<long>(type: "bigint", nullable: false),
-                    Operations = table.Column<string>(type: "text", nullable: false),
+                    document_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    author_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    guest_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    client_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    sequence = table.Column<long>(type: "bigint", nullable: false),
+                    revision = table.Column<long>(type: "bigint", nullable: false),
+                    operations = table.Column<string>(type: "text", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
@@ -208,56 +209,56 @@ namespace Yacheiki.Server.Migrations
                 {
                     table.PrimaryKey("PK_document_batches", x => x.id);
                     table.ForeignKey(
-                        name: "FK_document_batches_documents_DocumentId",
-                        column: x => x.DocumentId,
+                        name: "FK_document_batches_documents_document_id",
+                        column: x => x.document_id,
                         principalTable: "documents",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_document_batches_users_AuthorId",
-                        column: x => x.AuthorId,
+                        name: "FK_document_batches_users_author_id",
+                        column: x => x.author_id,
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_account_sessions_UserId_created_at",
+                name: "IX_account_sessions_user_id_created_at",
                 table: "account_sessions",
-                columns: new[] { "UserId", "created_at" });
+                columns: new[] { "user_id", "created_at" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_document_access_DocumentId_UserId",
+                name: "IX_document_access_document_id_user_id",
                 table: "document_access",
-                columns: new[] { "DocumentId", "UserId" },
+                columns: new[] { "document_id", "user_id" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_document_access_UserId",
+                name: "IX_document_access_user_id",
                 table: "document_access",
-                column: "UserId");
+                column: "user_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_document_batches_AuthorId",
+                name: "IX_document_batches_author_id",
                 table: "document_batches",
-                column: "AuthorId");
+                column: "author_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_document_batches_DocumentId_ClientId_Sequence",
+                name: "IX_document_batches_document_id_client_id_sequence",
                 table: "document_batches",
-                columns: new[] { "DocumentId", "ClientId", "Sequence" },
+                columns: new[] { "document_id", "client_id", "sequence" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_document_batches_DocumentId_Revision",
+                name: "IX_document_batches_document_id_revision",
                 table: "document_batches",
-                columns: new[] { "DocumentId", "Revision" },
+                columns: new[] { "document_id", "revision" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_documents_OwnerId",
+                name: "IX_documents_owner_id",
                 table: "documents",
-                column: "OwnerId");
+                column: "owner_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_external_identities_issuer_subject",

@@ -7,7 +7,8 @@ import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { engine } from "./testEngine";
-import { decode, encode } from "./openCalc";
+import { parseSnapshot, snapshotBytes } from "./openCalc";
+import type { WorkbookSnapshot } from "./documentsApi";
 import { RevisionQueue } from "./revisionQueue";
 
 const worker = fileURLToPath(
@@ -22,7 +23,7 @@ async function run(
   action: object,
   editing: boolean,
   batches: object[] = [],
-  snapshot?: string,
+  snapshot?: WorkbookSnapshot,
 ) {
   const child = spawn(process.execPath, [worker, pkg]);
   const closed = once(child, "close");
@@ -43,7 +44,7 @@ async function run(
   expect(code, await errors).toBe(0);
   const reply: {
     operations?: object[];
-    result?: object | string;
+    result?: WorkbookSnapshot | string;
     error?: string;
   } = JSON.parse(await output);
   return reply;
@@ -53,7 +54,7 @@ test("MCP replays a snapshot and editor edits and returns a batch the editor can
   engine.collab_end();
   engine.session_new();
   engine.session_set_cell(0, 0, 0, "3");
-  const snapshot = encode(engine.session_snapshot());
+  const snapshot = parseSnapshot(engine.session_snapshot());
   const queue = new RevisionQueue(engine, 0);
   engine.session_set_cell(0, 0, 1, "7");
   const first = {
@@ -103,11 +104,15 @@ test("MCP replays a snapshot and editor edits and returns a batch the editor can
     snapshot,
   );
   expect(checkpoint.error).toBeUndefined();
-  if (typeof checkpoint.result !== "string") {
+  if (
+    typeof checkpoint.result !== "object" ||
+    checkpoint.result === null ||
+    Array.isArray(checkpoint.result)
+  ) {
     throw new Error("Workbook snapshot missing");
   }
   engine.collab_end();
-  engine.session_load_snapshot(decode(checkpoint.result));
+  engine.session_load_snapshot(snapshotBytes(checkpoint.result));
   expect(engine.session_cell_input(0, 0, 0)).toBe("3");
   expect(engine.session_cell_input(0, 0, 1)).toBe("7");
   expect(engine.session_evaluate(0, "AA2")).toBe("10");
