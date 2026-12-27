@@ -20,7 +20,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
-import { readJson } from "../../shared/apiRequest";
+import { ApiError, readJson } from "../../shared/apiRequest";
 import {
   documentsKey,
   path,
@@ -81,6 +81,8 @@ export default function SharingDialog({
     },
     onSuccess: setLinks,
   });
+  const userNotFound =
+    access.error instanceof ApiError && access.error.status === 404;
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={close}>
       <DialogTitle
@@ -116,9 +118,14 @@ export default function SharingDialog({
             <TextField
               label={t("auth.username")}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                access.reset();
+                setUsername(e.target.value);
+              }}
               size="small"
               required
+              error={userNotFound}
+              helperText={userNotFound ? t("docs.userNotFound") : undefined}
               sx={{ flex: 1 }}
             />
             <TextField
@@ -141,7 +148,7 @@ export default function SharingDialog({
               {t("common.apply")}
             </Button>
           </Stack>
-          {access.error && (
+          {access.error && !userNotFound && (
             <Alert severity="error">{apiErrorMessage(access.error, t)}</Alert>
           )}
           {members.error && (

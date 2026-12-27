@@ -363,6 +363,7 @@
     "jumpTo": "Go to {{name}}’s selection",
     "participants": "Other participants",
     "shareTitle": "Share",
+    "userNotFound": "User not found",
     "delete": "Delete",
     "confirmDelete": "Permanently delete this spreadsheet?",
     "deleteError": "Unable to delete the spreadsheet.",
