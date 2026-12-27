@@ -1,29 +1,15 @@
 import { useWorkbookAppearance } from "./useWorkbookAppearance";
 import { mountSheet } from "./openCalcSheet";
 import SharingDialog from "./SharingDialog";
-import WorkbookTitle from "./WorkbookTitle";
-import WorkbookParticipants from "./WorkbookParticipants";
 import { useWorkbookSync } from "./useWorkbookSync";
 import { documentId } from "./workbookStore";
 import { useWorkbookCreation } from "./useWorkbookCreation";
 import type { FileAction } from "./openCalcFile";
-import ShareOutlined from "@mui/icons-material/ShareOutlined";
-import CloudOffOutlined from "@mui/icons-material/CloudOffOutlined";
 import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
-import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
-import KeyboardArrowDownRounded from "@mui/icons-material/KeyboardArrowDownRounded";
 import { usePendingEdits } from "./usePendingEdits";
+import { useCreatedWorkbookCleanup } from "./useCreatedWorkbookCleanup";
 import { historyShortcut } from "./workbookHistory";
-import {
-  Alert,
-  Box,
-  IconButton,
-  Menu,
-  MenuItem,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
+import { Alert, Box, IconButton, Tooltip } from "@mui/material";
 import {
   useContext,
   useEffect,
@@ -39,6 +25,7 @@ import { AccountToolbarContext } from "../accounts/accountToolbarContext";
 import PageProgress from "../../shared/PageProgress";
 import usePageTitle from "../../shared/usePageTitle";
 import { exportWorkbook } from "./openCalc";
+import WorkbookSheetToolbar from "./WorkbookSheetToolbar";
 
 export default function WorkbookPage({
   session,
@@ -51,11 +38,14 @@ export default function WorkbookPage({
   const { id: routeId } = useParams();
   const id = routeId && documentId(routeId);
   const token = session.requestToken;
-  const setSheet = useContext(AccountToolbarContext)?.setSheet;
+  const toolbar = useContext(AccountToolbarContext);
+  const setSheet = toolbar?.setSheet;
+  const createdId = toolbar?.createdId;
+  const createdBlank = toolbar?.createdBlank;
+  const setCreatedId = toolbar?.setCreatedId;
   const [workspace, setWorkspace] =
     useState<Awaited<ReturnType<typeof mountSheet>>>();
   const { sheet, editor, controls } = workspace ?? {};
-  const cellModeHidden = useMediaQuery("(max-width: 560px)");
   const { t, i18n } = useTranslation();
   const {
     document,
@@ -67,13 +57,23 @@ export default function WorkbookPage({
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [sharing, setSharing] = useState(false);
   const creation = useWorkbookCreation(token);
-  const [moreTabs, setMoreTabs] = useState<HTMLButtonElement | null>(null);
   const visible =
     !!document &&
     (!!session.user || !!guestLink) &&
     state !== "denied" &&
     state !== "locked";
   usePendingEdits(editor, store);
+  const { markChanged } = useCreatedWorkbookCleanup({
+    id,
+    createdId,
+    createdBlank,
+    guestLink,
+    documentRevision: document?.revision,
+    editor,
+    store,
+    token,
+    setCreatedId,
+  });
   usePageTitle(visible ? document.title : undefined);
   const onFileAction = useEffectEvent((id: FileAction) => {
     if (!visible || !editor) {
@@ -140,98 +140,24 @@ export default function WorkbookPage({
         visible &&
         document &&
         createPortal(
-          <>
-            <WorkbookTitle
-              workbook={document}
-              token={token}
-              saving={state === "saving"}
-              onRenamed={(title) =>
-                store.setState(({ document }) => ({
-                  document: document && { ...document, title },
-                }))
-              }
-            />
-            <IconButton
-              slot="more-tabs"
-              size="small"
-              aria-label={t("docs.moreTabs")}
-              aria-haspopup="menu"
-              aria-expanded={!!moreTabs}
-              onClick={(event) => setMoreTabs(event.currentTarget)}
-            >
-              <MoreHorizRounded fontSize="small" />
-            </IconButton>
-            {moreTabs && sheet.shadowRoot && (
-              <Menu open anchorEl={moreTabs} onClose={() => setMoreTabs(null)}>
-                {Array.from(
-                  sheet.shadowRoot.querySelectorAll<HTMLButtonElement>(
-                    ".rb-tab[aria-hidden=true]",
-                  ),
-                  (tab) => (
-                    <MenuItem
-                      key={tab.id}
-                      onClick={() => {
-                        setMoreTabs(null);
-                        tab.click();
-                      }}
-                    >
-                      {tab.textContent}
-                    </MenuItem>
-                  ),
-                )}
-              </Menu>
-            )}
-            {cellModeHidden && !document.canEdit && (
-              <Typography
-                slot="status"
-                variant="caption"
-                color="text.secondary"
-                noWrap
-                role="status"
-                sx={{ flexShrink: 0 }}
-              >
-                {t("docs.read")}
-              </Typography>
-            )}
-            {document.canEdit && (
-              <Tooltip title={t("docs.showRibbon")}>
-                <IconButton
-                  slot="show-ribbon"
-                  size="small"
-                  aria-label={t("docs.showRibbon")}
-                  onClick={() => controls?._toggleDisplay()}
-                >
-                  <KeyboardArrowDownRounded fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            )}
-            {connection === "offline" && !failed && state !== "offline" && (
-              <Tooltip title={t("docs.disconnected")}>
-                <Box
-                  slot="actions"
-                  role="status"
-                  tabIndex={0}
-                  sx={{ display: "flex" }}
-                  aria-label={t("docs.disconnected")}
-                >
-                  <CloudOffOutlined fontSize="small" color="warning" />
-                </Box>
-              </Tooltip>
-            )}
-            <WorkbookParticipants members={members} />
-            {document.isOwner && user && (
-              <Tooltip title={t("docs.share")}>
-                <IconButton
-                  slot="actions"
-                  size="small"
-                  aria-label={t("docs.share")}
-                  onClick={() => setSharing(true)}
-                >
-                  <ShareOutlined fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            )}
-          </>,
+          <WorkbookSheetToolbar
+            sheet={sheet}
+            workbook={document}
+            token={token}
+            saving={state === "saving"}
+            connection={connection}
+            state={state}
+            members={members}
+            user={user}
+            controls={controls}
+            onRenamed={(title) => {
+              markChanged();
+              store.setState(({ document }) => ({
+                document: document && { ...document, title },
+              }));
+            }}
+            onShare={() => setSharing(true)}
+          />,
           sheet,
         )}
       <input {...creation.input} />

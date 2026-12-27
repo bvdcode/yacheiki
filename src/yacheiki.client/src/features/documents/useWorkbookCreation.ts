@@ -37,8 +37,9 @@ export function useWorkbookCreation(token: string, catalog?: Workbook[]) {
       const result: { id: string } = await response.json();
       return result;
     },
-    onSuccess: ({ id }) => {
+    onSuccess: ({ id }, file) => {
       toolbar?.setCreatedId(id);
+      toolbar?.setCreatedBlank?.(!file);
       void query.invalidateQueries({ queryKey: documentsKey });
       return navigate("/documents/" + id);
     },
