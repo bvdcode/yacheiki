@@ -47,6 +47,7 @@ beforeEach(async () => {
   states.length = 0;
   editor = {
     editSurface: null,
+    editOriginal: "",
     commit: vi.fn(),
     wasmApi: () => engine,
     markSaved: vi.fn(),

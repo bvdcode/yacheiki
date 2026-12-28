@@ -17,6 +17,7 @@ export type SheetEngine = Pick<
 >;
 export type Editor = {
   readonly editSurface: { value: string } | null;
+  readonly editOriginal: string;
   commit(value: string, advance: boolean): boolean;
   wasmApi(): SheetEngine;
   markSaved(): void;

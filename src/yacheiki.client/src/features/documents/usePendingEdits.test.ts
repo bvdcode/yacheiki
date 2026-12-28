@@ -28,8 +28,12 @@ beforeEach(() => {
     },
   });
   let draft: { value: string } | null = { value: "Active" };
+  const original = "";
   editor = {
     wasmApi: () => engine,
+    get editOriginal() {
+      return original;
+    },
     get editSurface() {
       return draft;
     },
@@ -63,6 +67,11 @@ test("navigation commits an active cell and waits for the server acknowledgement
   expect(left).toHaveBeenCalledWith(true);
   expect(discard).not.toHaveBeenCalled();
   expect(engine.session_cell_input(0, 0, 0)).toBe("Active");
+});
+
+test("an open editor with the original value has no pending edits", () => {
+  editor.editSurface!.value = "";
+  expect(hasPendingEdits(editor)).toBe(false);
 });
 
 test("invalid input stays in the editor", async () => {

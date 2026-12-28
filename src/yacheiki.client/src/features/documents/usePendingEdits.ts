@@ -8,7 +8,8 @@ import type { WorkbookStore } from "./workbookStore";
 export function hasPendingEdits(editor?: Editor) {
   return (
     !!editor &&
-    (!!editor.editSurface || editor.wasmApi().collab_unacknowledged())
+    ((editor.editSurface?.value ?? editor.editOriginal) !== editor.editOriginal ||
+      editor.wasmApi().collab_unacknowledged())
   );
 }
 
